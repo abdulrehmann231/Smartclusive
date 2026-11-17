@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../store/i18n'
 
+// Signing frames go to the backend on every tick, so keep them small: on a
+// high-latency link a 640px/0.85 JPEG (~23 KB) took ~2x longer per round trip
+// than 320px (~6 KB). MediaPipe downsamples to ~224px internally anyway.
+const SIGN_FRAME_MAX_SIDE = 320
+const SIGN_FRAME_JPEG_QUALITY = 0.7
+
 type Perm = 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable'
 
 interface Box {
@@ -86,7 +92,7 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
     const canvas = canvasRef.current ?? (canvasRef.current = document.createElement('canvas'))
     const sourceW = v?.videoWidth || 640
     const sourceH = v?.videoHeight || 480
-    const scale = signing ? Math.min(1, 640 / Math.max(sourceW, sourceH)) : 1
+    const scale = signing ? Math.min(1, SIGN_FRAME_MAX_SIDE / Math.max(sourceW, sourceH)) : 1
     const w = Math.round(sourceW * scale)
     const h = Math.round(sourceH * scale)
     canvas.width = w
@@ -98,7 +104,7 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
     }
     if (v && ctx && perm === 'granted' && v.videoWidth) {
       ctx.drawImage(v, 0, 0, w, h)
-      onCapture(signing ? canvas.toDataURL('image/jpeg', 0.85) : canvas.toDataURL('image/png'))
+      onCapture(signing ? canvas.toDataURL('image/jpeg', SIGN_FRAME_JPEG_QUALITY) : canvas.toDataURL('image/png'))
     } else {
       // Fallback placeholder snapshot so the mock flow still works without a real camera.
       if (ctx) {

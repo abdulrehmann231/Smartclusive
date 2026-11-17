@@ -51,6 +51,10 @@ app = modal.App("smartclusive-api", image=image)
 
 @app.function(
     secrets=[modal.Secret.from_name("smartclusive-secrets")],
+    # Without a region Modal may place the container anywhere (we saw Japan), which put
+    # ~160 ms of round-trip on every Neon query. Keep it next to the database (Neon
+    # us-east-2) and Modal's us-east web ingress. Costs a ~1.75x compute multiplier.
+    region="us-east",
     cpu=1.0,
     memory=2048,  # torch + YOLO + mediapipe need well over 512 MB
     # Signing sessions live in process memory, so every request must hit the same container.
