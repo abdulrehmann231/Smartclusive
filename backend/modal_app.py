@@ -1,0 +1,74 @@
+"""Deploy the Smartclusive Flask backend to Modal (https://modal.com).
+
+    pip install modal
+    modal setup
+    modal secret create smartclusive-secrets SECRET_KEY=... DATABASE_URL=... CORS_ORIGINS=...
+    modal deploy backend/modal_app.py
+
+See MODAL_DEPLOYMENT.md at the repo root for the full walkthrough.
+"""
+from pathlib import Path
+
+import modal
+
+BACKEND_DIR = Path(__file__).parent
+REMOTE_DIR = "/app"
+
+image = (
+    modal.Image.debian_slim(python_version="3.11")
+    # System libraries required by opencv / mediapipe.
+    .apt_install("libgl1", "libglib2.0-0")
+    .pip_install_from_requirements(str(BACKEND_DIR / "requirements.txt"))
+    .env(
+        {
+            "PYTHONUNBUFFERED": "1",
+            "YOLO_CONFIG_DIR": "/tmp/Ultralytics",
+            "MPLCONFIGDIR": "/tmp/matplotlib",
+        }
+    )
+    # copy=True bakes the code into the image so the video script below can run at build time.
+    .add_local_dir(
+        BACKEND_DIR,
+        REMOTE_DIR,
+        copy=True,
+        ignore=[
+            ".venv",
+            "**/__pycache__",
+            "**/*.pyc",
+            ".pytest_cache",
+            "tests",
+            "data/*.db",
+            "static/*.mp4",
+            "*.log",
+            "nohup.out",
+        ],
+    )
+    .run_commands(f"cd {REMOTE_DIR} && python scripts/generate_lesson_videos.py")
+)
+
+app = modal.App("smartclusive-api", image=image)
+
+
+@app.function(
+    secrets=[modal.Secret.from_name("smartclusive-secrets")],
+    cpu=1.0,
+    memory=2048,  # torch + YOLO + mediapipe need well over 512 MB
+    # Signing sessions live in process memory, so every request must hit the same container.
+    max_containers=1,
+    # Shut down after 5 idle minutes to save credits (next request has a cold start).
+    scaledown_window=300,
+    timeout=120,
+)
+@modal.concurrent(max_inputs=8)
+@modal.wsgi_app()
+def web():
+    import os
+    import sys
+
+    # Relative paths (e.g. YOLO_MODEL="yolov8n.pt") resolve against the backend dir.
+    os.chdir(REMOTE_DIR)
+    sys.path.insert(0, REMOTE_DIR)
+
+    from app import app as flask_app
+
+    return flask_app
