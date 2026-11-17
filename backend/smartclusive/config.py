@@ -8,11 +8,23 @@ for d in (DATA_DIR, STATIC_DIR):
     os.makedirs(d, exist_ok=True)
 
 
+def _database_url() -> str:
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url:
+        return f"sqlite:///{os.path.join(DATA_DIR, 'smartclusive.db')}"
+    # Hosts hand out "postgres://" (rejected by SQLAlchemy 2) or a bare "postgresql://"
+    # (SQLAlchemy 2.1 maps it to psycopg 3). Pin the installed psycopg2 driver.
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg2://" + url[len(prefix):]
+    return url
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", f"sqlite:///{os.path.join(DATA_DIR, 'smartclusive.db')}"
-    )
+    SQLALCHEMY_DATABASE_URI = _database_url()
+    # Serverless Postgres (e.g. Neon) drops idle connections; check before reuse.
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # ASL recognizer assets (produced by train_asl_landmarks.ipynb)
