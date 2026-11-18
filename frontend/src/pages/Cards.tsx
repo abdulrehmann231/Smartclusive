@@ -7,6 +7,7 @@ import { Loading, ErrorState, Alert } from '../components/StateViews'
 import { FingerspellReference } from '../components/FingerspellReference'
 import { SignPad } from '../components/SignPad'
 import { Confetti } from '../components/Confetti'
+import { Mascot } from '../components/Mascot'
 
 type Step = 'guess' | 'fingerspell' | 'done'
 
@@ -176,7 +177,9 @@ export function Cards() {
               </div>
             ) : step === 'done' ? (
               <div className="card card--pad-lg stack">
-                <div className="card__title">{t('cards.stageTitle')}</div>
+                <div className="center anim-pop">
+                  <Mascot size={120} float wave />
+                </div>
                 <button className="btn btn--ghost btn--block btn--xl" onClick={practiceAgain}>
                   {t('cards.practiceAgain')}
                 </button>
