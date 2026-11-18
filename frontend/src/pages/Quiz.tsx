@@ -36,14 +36,12 @@ export function Quiz() {
 
   if (quiz) {
     return (
-      <div className="page page--narrow">
+      <div className="page page--wide">
         <div className="page-head">
           <div className="eyebrow">{t('quiz.eyebrow')}</div>
           <h1>{t('quiz.running')}</h1>
         </div>
-        <div className="card card--pad-lg">
-          <QuizRunner quizId={quiz.quizId} items={quiz.items} onExit={() => setQuiz(null)} />
-        </div>
+        <QuizRunner quizId={quiz.quizId} items={quiz.items} onExit={() => setQuiz(null)} />
       </div>
     )
   }
@@ -65,9 +63,14 @@ export function Quiz() {
 
       <div className="grid grid--3">
         {MODES.map((m) => (
-          <div className="card" key={m.mode}>
-            <div style={{ fontSize: 34 }}>{m.icon}</div>
-            <div className="card__title mt" style={{ marginTop: 10 }}>{t(m.titleKey)}</div>
+          <div className="card card--pad-lg card--hover" key={m.mode}>
+            <div
+              className="node__badge"
+              style={{ width: 56, height: 56, borderRadius: 18, fontSize: 26, marginBottom: 12 }}
+            >
+              {m.icon}
+            </div>
+            <div className="card__title">{t(m.titleKey)}</div>
             <div className="card__sub">{t(m.descKey)}</div>
             <button className="btn btn--primary btn--block mt" onClick={() => start(m.mode)} disabled={busyMode === m.mode}>
               {busyMode === m.mode ? t('quiz.starting') : t('common.start')}

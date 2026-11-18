@@ -57,21 +57,30 @@ export function QuizRunner({ quizId, items, onExit }: Props) {
         <span className="muted">{t('qr.question', { a: idx + 1, b: items.length })}</span>
       </div>
 
-      <div className="center">
-        <div className="card__sub">{t('qr.signThis', { kind: kindLabel(item.kind).toLowerCase() })}</div>
-        <h2 style={{ fontSize: 40, letterSpacing: 2, margin: '4px 0 14px' }}>{item.prompt}</h2>
+      <div className="split split--even">
+        {/* Left — the question prompt & skip control */}
+        <section className="split__side">
+          <div className="card card--pad-lg">
+            <div className="card__sub">{t('qr.signThis', { kind: kindLabel(item.kind).toLowerCase() })}</div>
+            <h2 style={{ fontSize: 40, letterSpacing: 2, margin: '4px 0 14px' }}>{item.prompt}</h2>
+            <Alert kind="info">
+              <div className="row row--between">
+                <span>{t('qr.cantDo')}</span>
+                <button className="btn btn--ghost btn--sm" onClick={() => record(false)}>
+                  {t('qr.skip')}
+                </button>
+              </div>
+            </Alert>
+          </div>
+        </section>
+
+        {/* Right — live camera & signing controls */}
+        <section className="split__main">
+          <div className="card card--pad-lg">
+            <SignPad key={item.id} target={item.prompt} kind={item.kind} onComplete={() => record(true)} />
+          </div>
+        </section>
       </div>
-
-      <SignPad key={item.id} target={item.prompt} kind={item.kind} onComplete={() => record(true)} />
-
-      <Alert kind="info">
-        <div className="row row--between">
-          <span>{t('qr.cantDo')}</span>
-          <button className="btn btn--ghost btn--sm" onClick={() => record(false)}>
-            {t('qr.skip')}
-          </button>
-        </div>
-      </Alert>
     </div>
   )
 }
