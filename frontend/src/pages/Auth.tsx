@@ -53,7 +53,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     <div className="page page--narrow">
       <div className="center anim-up" style={{ marginBottom: 18 }}>
         <div style={{ marginBottom: 6 }}>
-          <Mascot size={92} float wave />
+          <Mascot size={92} float wave className="mascot--pop" />
         </div>
         <h1 style={{ marginBottom: 4 }}>{isRegister ? t('auth.register') : t('auth.signin')}</h1>
         <p className="muted">{t('auth.subtitle')}</p>
@@ -176,7 +176,7 @@ export function ForgotPassword() {
     <div className="page page--narrow">
       <div className="center anim-up" style={{ marginBottom: 18 }}>
         <div style={{ marginBottom: 6 }}>
-          <Mascot size={92} float />
+          <Mascot size={92} float className="mascot--pop" />
         </div>
         <h1 style={{ marginBottom: 4 }}>{t('auth.forgot.title')}</h1>
         <p className="muted">{t('auth.forgot.subtitle')}</p>

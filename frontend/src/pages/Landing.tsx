@@ -42,7 +42,7 @@ export function Landing() {
             <span className="landing__spark" style={{ top: 24, left: 34 }}>✨</span>
             <span className="landing__spark" style={{ bottom: 40, right: 30, animationDelay: '.8s' }}>💛</span>
             <span className="landing__spark" style={{ top: 60, right: 44, animationDelay: '1.4s' }}>⭐</span>
-            <Mascot size={220} float wave />
+            <Mascot size={220} float wave className="mascot--pop" />
             <span
               className="pill"
               style={{ position: 'absolute', top: 28, right: -6, transform: 'rotate(6deg)', boxShadow: 'var(--shadow-sm)' }}
