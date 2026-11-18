@@ -62,11 +62,7 @@ export function Nav() {
               {DEMO_MODE ? (
                 <span className="pill">Demo</span>
               ) : (
-                <button
-                  className="btn btn--ghost btn--sm"
-                  style={{ color: '#fff', borderColor: 'rgba(255,255,255,.5)' }}
-                  onClick={onLogout}
-                >
+                <button className="btn btn--ghost btn--sm" onClick={onLogout}>
                   {t('nav.signout')}
                 </button>
               )}
