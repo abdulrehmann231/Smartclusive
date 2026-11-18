@@ -108,6 +108,8 @@ const DICT: Dict = {
     en: 'The source for quizzes. Master words by answering quizzes correctly.',
   },
   'deck.mastered': { id: 'Dikuasai', en: 'Mastered' },
+  'deck.masteryLegend': { id: 'Tingkat penguasaan kata', en: 'Word mastery level' },
+  'deck.count': { id: '{n} kata di koleksimu', en: '{n} words in your deck' },
   'deck.emptyTitle': { id: 'Koleksi masih kosong', en: 'Your deck is empty' },
   'deck.emptyHint': {
     id: 'Pelajari kata pertamamu lewat Kartu Kata atau Kamera.',
@@ -125,6 +127,17 @@ const DICT: Dict = {
   'cards.addedDeck': { id: '“{word}” ditambahkan ke koleksi!', en: '“{word}” added to your deck!' },
   'cards.duplicate': { id: 'Kata ini sudah ada di koleksimu.', en: 'This word is already in your deck.' },
   'cards.nextCard': { id: 'Kartu Berikutnya', en: 'Next Card' },
+  'cards.stepGuess': { id: 'Tebak arti', en: 'Guess' },
+  'cards.stepSign': { id: 'Isyaratkan', en: 'Sign' },
+  'cards.stepDone': { id: 'Selesai', en: 'Done' },
+  'cards.stageTitle': { id: 'Cara Bermain', en: 'How It Works' },
+  'cards.stage1': { id: 'Tebak arti kata Indonesia', en: 'Guess the Indonesian word' },
+  'cards.stage2': { id: 'Isyaratkan ejaan jarinya di depan kamera', en: 'Fingerspell it in front of the camera' },
+  'cards.stage3': { id: 'Kumpulkan kata baru ke koleksimu', en: 'Collect the new word in your deck' },
+  'cards.stageHint': {
+    id: 'Kamera akan menyala saat giliranmu mengisyaratkan.',
+    en: 'The camera turns on when it is your turn to sign.',
+  },
   'cards.practiceAgain': { id: 'Latih Kata Ini Lagi', en: 'Practice this word again' },
   'cards.learnMore': { id: 'Pelajari Kata Lain', en: 'Learn more words' },
   'cards.errLoad': { id: 'Gagal memuat kartu.', en: 'Failed to load card.' },
@@ -141,6 +154,9 @@ const DICT: Dict = {
   'cap.translated': { id: 'Terjemahan', en: 'Translated' },
   'cap.continueSign': { id: 'Lanjut Isyaratkan', en: 'Continue to Sign' },
   'cap.another': { id: 'Foto Objek Lain', en: 'Photograph Another' },
+  'cap.guide1': { id: 'Arahkan kamera ke objek di sekitarmu', en: 'Point the camera at an object around you' },
+  'cap.guide2': { id: 'Ambil foto, kami akan mengenali objeknya', en: 'Take a photo and we will recognize the object' },
+  'cap.guide3': { id: 'Isyaratkan kata tersebut di depan kamera', en: 'Sign the word in front of the camera' },
 
   // Quiz (Feature 3)
   'quiz.eyebrow': { id: 'Fitur 3 · Kuis', en: 'Feature 3 · Quiz' },
@@ -208,7 +224,7 @@ const DICT: Dict = {
 
   // Fingerspell reference
   'fs.ref': { id: 'Referensi jari untuk {word} (ASL)', en: 'Fingerspelling reference for {word} (ASL)' },
-  'fs.letterN': { id: 'huruf {n}', en: 'letter {n}' },
+  'fs.letterN': { id: 'Huruf {n}', en: 'Letter {n}' },
 
   // Camera view
   'cam.needs': { id: 'Verifikasi isyarat membutuhkan kamera.', en: 'Sign verification requires the camera.' },
@@ -248,6 +264,7 @@ const DICT: Dict = {
   'vid.letters': { id: 'Huruf', en: 'Letters' },
   'vid.numbers': { id: 'Angka', en: 'Numbers' },
   'vid.words': { id: 'Kata', en: 'Words' },
+  'vid.watchedCount': { id: '{n} video selesai ditonton', en: '{n} videos watched to the end' },
 
   // Translate (Feature 4)
   'tr.eyebrow': { id: 'Fitur 4 · Terjemahan', en: 'Feature 4 · Translation' },
