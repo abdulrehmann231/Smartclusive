@@ -10,11 +10,13 @@ interface Props {
   kind: SignKind
   onComplete: () => void
   onCancel?: () => void
+  // Optional live progress mirror (e.g. to highlight the active ASL reference letter).
+  onProgress?: (progress: SignProgress) => void
 }
 
 const FRAME_INTERVAL_MS = 100
 
-export function SignPad({ target, kind, onComplete, onCancel }: Props) {
+export function SignPad({ target, kind, onComplete, onCancel, onProgress }: Props) {
   const { t } = useI18n()
   const units = useMemo(() => target.toUpperCase().replace(/[^A-Z0-9]/g, '').split(''), [target])
   const [progress, setProgress] = useState<SignProgress>({
@@ -36,6 +38,12 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
   const generationRef = useRef(0)
   const completeRef = useRef(onComplete)
   completeRef.current = onComplete
+  const progressCbRef = useRef(onProgress)
+  progressCbRef.current = onProgress
+
+  useEffect(() => {
+    progressCbRef.current?.(progress)
+  }, [progress])
 
   function stopCapturing() {
     capturingRef.current = false
@@ -125,7 +133,7 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1)
 
   return (
-    <div>
+    <div className="signpad">
       {/* Demo mode grades no real frames, so it keeps the placeholder fallback for visitors without a camera. */}
       <CameraView active signing={!DEMO_MODE} onCapture={handleCapture} onCaptureError={captureUnavailable} captureSignal={captureSignal} />
 
@@ -142,7 +150,7 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
       </div>
 
       {capturing && progress.feedback && (
-        <p role="status" style={{ marginTop: 12 }}>
+        <p role="status" style={{ marginTop: 0 }}>
           {t(`sp.feedback.${progress.feedback}`, {
             x: progress.candidates?.[0]?.label ?? '',
           })}
@@ -152,42 +160,42 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
       {multiDigit && <div className="card__sub">{t('sp.multiDigit')}</div>}
 
       {error && (
-        <div className="alert alert--error" style={{ marginTop: 12 }}>
+        <div className="alert alert--error" style={{ marginTop: 0 }}>
           <span>{error}</span>
-          <button className="btn btn--ghost" onClick={() => setAttempt((n) => n + 1)}>
+          <button className="btn btn--ghost btn--sm" onClick={() => setAttempt((n) => n + 1)}>
             {t('common.retry')}
           </button>
         </div>
       )}
 
       {progress.complete ? (
-        <div className="alert alert--success" style={{ marginTop: 12 }}>
+        <div className="alert alert--success" style={{ marginTop: 0 }}>
           ✅ {t('sp.success', { Kind: Noun })}
         </div>
       ) : (
         <>
-          <div className="alert alert--info" style={{ marginTop: 12 }}>
+          <div className="alert alert--info" style={{ marginTop: 0 }}>
             {capturing
               ? t('sp.signThe', { kind: noun, x: progress.expected ?? '' })
               : t('sp.startPrompt', { kind: noun })}
           </div>
-          <div className="row mt">
+          <div className="signpad__actions">
             {!capturing ? (
-              <button className="btn btn--primary" onClick={startCapturing} disabled={!ready}>
+              <button className="btn btn--primary btn--block" onClick={startCapturing} disabled={!ready}>
                 {t('sp.startBtn')}
               </button>
             ) : (
-              <button className="btn btn--ghost" onClick={stopCapturing}>
+              <button className="btn btn--ghost btn--block" onClick={stopCapturing}>
                 {t('sp.stopBtn')}
               </button>
             )}
             {onCancel && (
-              <button className="btn btn--ghost" onClick={onCancel}>
+              <button className="btn btn--ghost btn--block" onClick={onCancel}>
                 {t('common.cancel')}
               </button>
             )}
           </div>
-          <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+          <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
             {t('sp.liveNote')}
           </p>
         </>

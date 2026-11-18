@@ -140,6 +140,7 @@ const DICT: Dict = {
   },
   'cards.practiceAgain': { id: 'Latih Kata Ini Lagi', en: 'Practice this word again' },
   'cards.learnMore': { id: 'Pelajari Kata Lain', en: 'Learn more words' },
+  'cards.continueNext': { id: 'Lanjut', en: 'Continue' },
   'cards.errLoad': { id: 'Gagal memuat kartu.', en: 'Failed to load card.' },
 
   // Capture (Feature 2)
