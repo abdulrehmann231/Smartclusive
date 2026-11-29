@@ -13,6 +13,7 @@ import modal
 
 BACKEND_DIR = Path(__file__).parent
 REMOTE_DIR = "/app"
+BISINDO_ASSET = "models/bisindo/mobilenetv3_bisindo.onnx"
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -44,6 +45,10 @@ image = (
         ],
     )
     .run_commands(f"cd {REMOTE_DIR} && python scripts/generate_lesson_videos.py")
+    .add_local_file(
+        BACKEND_DIR.parent / "frontend" / "public" / BISINDO_ASSET,
+        f"{REMOTE_DIR}/static/{BISINDO_ASSET}",
+    )
 )
 
 app = modal.App("smartclusive-api", image=image)
