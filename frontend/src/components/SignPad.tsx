@@ -162,7 +162,7 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
           {progress.candidates.map((c) => <span key={c.label}><b>{c.label}</b> {Math.round(c.score * 100)}%</span>)}
         </div>
       )}
-      {capturing && progress.luma !== undefined && progress.luma < 70 && (
+      {capturing && progress.luma !== undefined && progress.luma < 70 && !progress.hands?.length && (
         <div className="alert signpad__dark">💡 {t('sp.dark')}</div>
       )}
 

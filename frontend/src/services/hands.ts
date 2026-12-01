@@ -1,6 +1,8 @@
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
 const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 const DARK_LUMA = 70
+// Landmarkers are shared between sessions and need strictly increasing timestamps.
+let lastTime = 0
 
 export type Point = { x: number; y: number; z: number }
 export interface HandFrame { hands: Point[][]; handed: string[]; luma: number }
@@ -17,7 +19,7 @@ function load(numHands: number) {
       const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`)
       const options = (delegate: 'GPU' | 'CPU') => ({
         baseOptions: { modelAssetPath: HAND_MODEL, delegate }, runningMode: 'VIDEO', numHands,
-        minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+        minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4,
       })
       return HandLandmarker.createFromOptions(files, options('GPU'))
         .catch(() => HandLandmarker.createFromOptions(files, options('CPU'))) as Promise<Landmarker>
@@ -27,7 +29,7 @@ function load(numHands: number) {
   return found
 }
 
-/** Finds hand landmarks, brightening dim frames first. Coordinates are unmirrored, 0..1. */
+/** Finds hand landmarks. Dim frames are brightened only when the original shows no hand. Coordinates are unmirrored, 0..1. */
 export async function createHandFinder(numHands: number) {
   const landmarker = await load(numHands)
   const work = document.createElement('canvas')
@@ -44,10 +46,15 @@ export async function createHandFinder(numHands: number) {
     work.width = image.naturalWidth
     work.height = image.naturalHeight
     const ctx = work.getContext('2d')!
-    const gain = luma < DARK_LUMA ? Math.min(2.6, 110 / Math.max(luma, 8)) : 1
-    ctx.filter = gain > 1 ? `brightness(${gain.toFixed(2)}) contrast(1.1)` : 'none'
-    ctx.drawImage(image, 0, 0)
-    const result = landmarker.detectForVideo(work, performance.now())
+    const detect = (gain: number) => {
+      ctx.filter = gain > 1 ? `brightness(${gain.toFixed(2)}) contrast(1.1)` : 'none'
+      ctx.drawImage(image, 0, 0)
+      lastTime = Math.max(performance.now(), lastTime + 1)
+      return landmarker.detectForVideo(work, lastTime)
+    }
+    // A lit hand on a dark background is already well exposed; brightening it washes it out.
+    let result = detect(1)
+    if (!result.landmarks?.length && luma < DARK_LUMA) result = detect(Math.min(2.6, 110 / Math.max(luma, 8)))
     const sides = result.handedness ?? result.handednesses ?? []
     return { hands: result.landmarks ?? [], handed: sides.map(s => s[0]?.categoryName ?? 'Right'), luma }
   }
