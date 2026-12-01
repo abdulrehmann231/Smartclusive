@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { DeckWord } from '../api/types'
 import { useI18n } from '../store/i18n'
+import { useAuth } from '../store/auth'
+import { useSignLang } from '../store/signLang'
+import { langsOf, learnedLangs, wordsIn, type DeckTab } from '../services/learnedLang'
 import { Loading, ErrorState, EmptyState } from '../components/StateViews'
 
 function Mastery({ level }: { level: number }) {
@@ -17,6 +20,11 @@ function Mastery({ level }: { level: number }) {
 
 export function Deck() {
   const { t } = useI18n()
+  const { student } = useAuth()
+  const lang = useSignLang()
+  const [tab, setTab] = useState<DeckTab>(lang)
+  useEffect(() => setTab(lang), [lang])
+  const learned = learnedLangs(student?.id ?? '')
   const [words, setWords] = useState<DeckWord[] | null>(null)
   const [error, setError] = useState('')
 
@@ -47,8 +55,24 @@ export function Deck() {
           </div>
         </div>
       ) : (
+        <>
+        <div className="deck-tabs" role="tablist">
+          {(['bisindo', 'asl', 'all'] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+              {k === 'all' ? t('deck.all') : k.toUpperCase()} <span>{wordsIn(words, learned, k).length}</span>
+            </button>
+          ))}
+        </div>
+        {wordsIn(words, learned, tab).length === 0 && (
+          <div className="card center">
+            <div style={{ fontSize: 44 }} aria-hidden="true">🤟</div>
+            <div className="card__title">{t('deck.emptyLang', { lang: tab.toUpperCase() })}</div>
+            <p className="muted">{t('deck.emptyLangHint')}</p>
+            <Link to="/learn/cards" className="btn btn--primary">{t('common.startLearning')}</Link>
+          </div>
+        )}
         <div className="grid grid--auto">
-          {words.map((w) => (
+          {wordsIn(words, learned, tab).map((w) => (
             <div className="card" key={w.id}>
               <img className="thumb" src={w.image} alt={w.english} />
               <div className="deck-word__top mt" style={{ marginTop: 12 }}>
@@ -57,9 +81,14 @@ export function Deck() {
               </div>
               <div className="deck-word__en">{w.english}</div>
               <Mastery level={w.mastery} />
+              <div className="deck-langs">
+                {langsOf(learned, w.english).map((l) => <span key={l} className={'deck-lang deck-lang--' + l}>{l.toUpperCase()}</span>)}
+                {langsOf(learned, w.english).length === 0 && <span className="deck-lang">{t('deck.noLang')}</span>}
+              </div>
             </div>
           ))}
         </div>
+        </>
       )}
     </div>
   )

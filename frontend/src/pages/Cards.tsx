@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { Card, Fingerspelling } from '../api/types'
 import { useI18n } from '../store/i18n'
+import { useAuth } from '../store/auth'
+import { useSignLang } from '../store/signLang'
+import { recordLearned } from '../services/learnedLang'
 import { Loading, ErrorState, Alert } from '../components/StateViews'
 import { FingerspellReference } from '../components/FingerspellReference'
 import { SignPad } from '../components/SignPad'
@@ -11,6 +14,8 @@ type Step = 'guess' | 'fingerspell' | 'done'
 
 export function Cards() {
   const { t } = useI18n()
+  const { student } = useAuth()
+  const lang = useSignLang()
   const [card, setCard] = useState<Card | null>(null)
   const [error, setError] = useState('')
   const [revealed, setRevealed] = useState<Record<string, string>>({}) // optionId -> image
@@ -54,7 +59,8 @@ export function Cards() {
     const opt = card.options.find((o) => o.id === correctId)!
     const displayWord = `${card.indonesian} (${opt.english})`
     const res = await api.addToDeck({ indonesian: card.indonesian, english: opt.english, image: opt.image })
-    setDeckMsg(res.duplicate ? t('cards.duplicate') : t('cards.addedDeck', { word: displayWord }))
+    const isNew = student ? recordLearned(student.id, opt.english, lang) : !res.duplicate
+    setDeckMsg(isNew ? t('cards.addedDeck', { word: displayWord, lang: lang.toUpperCase() }) : t('cards.duplicate', { lang: lang.toUpperCase() }))
     setStep('done')
   }
 

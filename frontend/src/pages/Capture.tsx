@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import type { DetectResult } from '../api/types'
 import { useI18n } from '../store/i18n'
+import { useAuth } from '../store/auth'
+import { useSignLang } from '../store/signLang'
+import { langsOf, learnedLangs, recordLearned } from '../services/learnedLang'
 import { DEMO_MODE } from '../config'
 import { ObjectPicker } from '../components/ObjectPicker'
 import { chosenWord, tidyDetection } from '../services/classroomWords'
@@ -16,6 +19,8 @@ type Step = 'intro' | 'camera' | 'review' | 'detecting' | 'notfound' | 'detected
 
 export function Capture() {
   const { t } = useI18n()
+  const { student } = useAuth()
+  const lang = useSignLang()
   const [step, setStep] = useState<Step>('intro')
   const [captureSignal, setCaptureSignal] = useState(0)
   const [photo, setPhoto] = useState<string | null>(null)
@@ -84,10 +89,11 @@ export function Capture() {
       const res = await api.addToDeck({
         indonesian: result.indonesian!,
         english: result.english!,
-        image: photo ?? '',
+        image: '', // the backend draws its own picture; the photo need not leave this step
       })
       const displayWord = `${result.indonesian!} (${result.english!})`
-      setDeckMsg(res.duplicate ? t('cards.duplicate') : t('cards.addedDeck', { word: displayWord }))
+      const isNew = student ? recordLearned(student.id, result.english!, lang) : !res.duplicate
+      setDeckMsg(isNew ? t('cards.addedDeck', { word: displayWord, lang: lang.toUpperCase() }) : t('cards.duplicate', { lang: lang.toUpperCase() }))
       setStep('done')
     } catch {
       setError(t('cap.errSave'))
@@ -182,7 +188,7 @@ export function Capture() {
               <span className="pill">{result.source === 'dictionary' ? t('cap.dict') : t('cap.translated')}</span>
             </div>
 
-            {result.alreadyInDeck && <Alert kind="info">{t('cards.duplicate')}</Alert>}
+            {result.english && langsOf(learnedLangs(student?.id ?? ''), result.english).includes(lang) && <Alert kind="info">{t('cards.duplicate', { lang: lang.toUpperCase() })}</Alert>}
 
             <div className="row mt">
               <button className="btn btn--primary" onClick={() => setStep('sign')}>{t('cap.continueSign')}</button>

@@ -4,6 +4,9 @@ import { api } from '../api/client'
 import { SignPad } from './SignPad'
 import { Confetti } from './Confetti'
 import { useI18n } from '../store/i18n'
+import { useAuth } from '../store/auth'
+import { useSignLang } from '../store/signLang'
+import { recordLearned } from '../services/learnedLang'
 
 interface Props {
   quizId: string
@@ -15,6 +18,8 @@ interface Props {
 // then shows a score summary (sign-quiz spec).
 export function QuizRunner({ quizId, items, onExit }: Props) {
   const { t } = useI18n()
+  const { student } = useAuth()
+  const lang = useSignLang()
   const [idx, setIdx] = useState(0)
   const [results, setResults] = useState<boolean[]>([])
   const [summary, setSummary] = useState<{ correct: number; incorrect: number; total: number } | null>(null)
@@ -24,6 +29,7 @@ export function QuizRunner({ quizId, items, onExit }: Props) {
 
   async function record(correct: boolean) {
     await api.quizAnswer(quizId, item.id, correct)
+    if (correct && item.kind === 'word' && student) recordLearned(student.id, item.prompt, lang)
     const next = [...results, correct]
     setResults(next)
     if (idx + 1 < items.length) {
