@@ -1,4 +1,5 @@
 import os
+import re
 import requests
 from typing import Optional
 
@@ -43,19 +44,24 @@ def _mymemory_translate(text: str) -> Optional[str]:
         return None
 
 
+def clean_translation(text: Optional[str]) -> str:
+    """Drop brackets and stray punctuation that translation memories add, e.g. "(Orang)"."""
+    return re.sub(r"\s+", " ", re.sub(r"[()\[\]{}\"“”.;:!?]", " ", text or "")).strip().lower()
+
+
 def translate_en_to_id(text: str) -> str:
     """Translate an English word/phrase to Indonesian. Never raises."""
     text = text.strip()
     if not text:
         return text
     try:
-        result = _argos_translate(text)
+        result = clean_translation(_argos_translate(text))
         if result and result.lower() != text.lower():
             return result
     except Exception:
         pass
     try:
-        result = _mymemory_translate(text)
+        result = clean_translation(_mymemory_translate(text))
         if result:
             return result
     except Exception:

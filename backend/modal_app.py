@@ -44,7 +44,7 @@ image = (
             "nohup.out",
         ],
     )
-    .run_commands(f"cd {REMOTE_DIR} && python scripts/generate_lesson_videos.py")
+    .run_commands(f"cd {REMOTE_DIR} && python scripts/generate_lesson_videos.py && python scripts/download_clip.py")
     .add_local_file(
         BACKEND_DIR.parent / "frontend" / "public" / BISINDO_ASSET,
         f"{REMOTE_DIR}/static/{BISINDO_ASSET}",

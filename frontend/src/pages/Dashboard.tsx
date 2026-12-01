@@ -1,24 +1,46 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { DeckWord } from '../api/types'
 import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
+import { SIGN_NAME, useSignLang } from '../store/signLang'
 import { Loading, ErrorState } from '../components/StateViews'
 import { Mascot } from '../components/Mascot'
 
-interface Node {
+const QUIZ_UNLOCK = 3
+const MASTERED_AT = 4
+const XP_PER_LEVEL = 200
+
+// Consecutive days (ending today or yesterday) on which at least one word was learned.
+export function realStreak(words: DeckWord[], now = new Date()): number {
+  const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+  const days = new Set(
+    words.map((w) => new Date(w.learnedAt)).filter((d) => !Number.isNaN(d.getTime())).map(dayKey),
+  )
+  const cursor = new Date(now)
+  if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1)
+  let n = 0
+  while (days.has(dayKey(cursor))) {
+    n++
+    cursor.setDate(cursor.getDate() - 1)
+  }
+  return n
+}
+
+interface NextStep {
   to: string
   icon: string
-  titleKey: string
-  metaKey: string
-  status: 'done' | 'active' | 'locked'
+  title: string
+  sub: string
+  progress?: number
+  cta: string
 }
 
 export function Dashboard() {
   const { student } = useAuth()
   const { t } = useI18n()
-  const navigate = useNavigate()
+  const lang = useSignLang()
   const [deck, setDeck] = useState<DeckWord[] | null>(null)
   const [error, setError] = useState('')
 
@@ -29,130 +51,154 @@ export function Dashboard() {
   }
   useEffect(load, [])
 
-  const learned = deck?.length ?? 0
-  const mastered = deck?.filter((w) => w.mastery >= 4).length ?? 0
+  const words = deck ?? []
+  const learned = words.length
+  const mastered = words.filter((w) => w.mastery >= MASTERED_AT).length
+  const toReview = learned - mastered
   const xp = learned * 40 + mastered * 60
-  const level = Math.max(1, Math.floor(xp / 200) + 1)
-  const xpInLevel = xp % 200
-  const streakDays = Math.min(5, learned)
-  const canQuiz = learned >= 3
+  const level = Math.floor(xp / XP_PER_LEVEL) + 1
+  const xpInLevel = xp % XP_PER_LEVEL
+  const streak = realStreak(words)
+  const firstName = (student?.name ?? '').trim().split(/\s+/)[0]
 
-  const nodes: Node[] = [
-    { to: '/learn/cards', icon: '🌱', titleKey: 'dash.warmup', metaKey: 'dash.warmupMeta', status: 'done' },
-    { to: '/learn/cards', icon: '🃏', titleKey: 'feat.cards.title', metaKey: 'dash.nodeCardsMeta', status: 'active' },
-    { to: '/learn/capture', icon: '📷', titleKey: 'feat.camera.title', metaKey: 'dash.nodeCaptureMeta', status: learned >= 1 ? 'active' : 'locked' },
-    { to: '/videos', icon: '🎬', titleKey: 'feat.videos.title', metaKey: 'dash.nodeVideoMeta', status: learned >= 1 ? 'active' : 'locked' },
-    { to: '/quiz', icon: '🎯', titleKey: 'feat.quiz.title', metaKey: 'dash.nodeQuizMeta', status: canQuiz ? 'active' : 'locked' },
+  // One clear thing to do next, instead of a menu of equal options.
+  let next: NextStep
+  if (learned < QUIZ_UNLOCK) {
+    next = {
+      to: '/learn/cards', icon: '🃏',
+      title: t('dash.nextLearnTitle'),
+      sub: t('dash.nextLearnSub', { n: QUIZ_UNLOCK - learned }),
+      progress: learned / QUIZ_UNLOCK,
+      cta: t('dash.nextLearnCta'),
+    }
+  } else if (toReview > 0) {
+    next = {
+      to: '/quiz', icon: '🎯',
+      title: t('dash.nextReviewTitle'),
+      sub: t('dash.nextReviewSub', { n: toReview }),
+      progress: mastered / learned,
+      cta: t('dash.nextReviewCta'),
+    }
+  } else {
+    next = {
+      to: '/learn/cards', icon: '🌟',
+      title: t('dash.nextMoreTitle'),
+      sub: t('dash.nextMoreSub', { n: mastered }),
+      cta: t('dash.nextLearnCta'),
+    }
+  }
+
+  const recent = [...words]
+    .sort((a, b) => new Date(b.learnedAt).getTime() - new Date(a.learnedAt).getTime())
+    .slice(0, 6)
+
+  const quizOpen = learned >= QUIZ_UNLOCK
+  const activities = [
+    { to: '/learn/cards', icon: '🃏', tone: 'violet', title: t('feat.cards.title'), sub: t('dash.actCards') },
+    { to: '/learn/capture', icon: '📷', tone: 'blue', title: t('feat.camera.title'), sub: t('dash.actCamera') },
+    { to: '/quiz', icon: quizOpen ? '🎯' : '🔒', tone: 'amber', title: t('feat.quiz.title'), locked: !quizOpen,
+      sub: quizOpen ? t('dash.actQuiz') : t('dash.actQuizLocked', { n: QUIZ_UNLOCK - learned }) },
+    { to: '/videos', icon: '🎬', tone: 'pink', title: t('feat.videos.title'), sub: t('dash.actVideo') },
   ]
 
-  const week = ['dash.weekMon', 'dash.weekTue', 'dash.weekWed', 'dash.weekThu', 'dash.weekFri']
-
   return (
-    <div className="page">
-      {/* Gamified hero */}
-      <div className="hero anim-up">
-        <div className="row row--between" style={{ alignItems: 'flex-start' }}>
-          <div>
-            <div className="hud" style={{ marginBottom: 12 }}>
-              <span className="hud__pill"><span className="ico">⚡</span> {t('dash.level', { n: level })}</span>
-              <span className="hud__pill"><span className="ico">🔥</span> {t('dash.streakDays', { n: streakDays })}</span>
-              <span className="hud__pill"><span className="ico">💎</span> {mastered}</span>
-            </div>
-            <h1 style={{ fontSize: 34 }}>{t('dash.hi', { name: student?.name ?? '' })}</h1>
-            <p>{t('dash.lead')}</p>
-            <div className="row mt" style={{ gap: 12 }}>
-              <Link to={canQuiz ? '/quiz' : '/learn/cards'} className="btn btn--accent btn--xl">
-                {t('dash.continue')} →
-              </Link>
-              <Link to="/deck" className="btn btn--ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.6)' }}>
-                {t('dash.viewDeck')}
-              </Link>
-            </div>
-          </div>
-          <div style={{ flex: 'none' }} className="anim-pop d2">
-            <Mascot size={110} float wave />
-          </div>
-        </div>
-      </div>
-
+    <div className="page dash">
       {error ? (
-        <div className="card mt"><ErrorState message={error} onRetry={load} /></div>
+        <div className="card"><ErrorState message={error} onRetry={load} /></div>
       ) : !deck ? (
-        <div className="card mt"><Loading /></div>
+        <div className="card"><Loading /></div>
       ) : (
-        <div className="grid dash-split" style={{ marginTop: 18 }}>
-          {/* Left column: XP + streak + stats */}
-          <div className="stack">
-            <div className="card anim-up d1">
-              <div className="row row--between">
-                <div className="card__title">{t('dash.level', { n: level })}</div>
-                <span className="pill pill--accent">{t('dash.xp', { xp })}</span>
-              </div>
-              <div className="xpbar mt">
-                <div className="xpbar__fill" style={{ width: `${(xpInLevel / 200) * 100}%` }} />
-              </div>
-              <div className="card__sub" style={{ marginTop: 8 }}>{xpInLevel} / 200 XP</div>
+        <>
+          <section className="dhero anim-up">
+            <div className="dhero__text">
+              <div className="dhero__hi">{t('dash.hi', { name: firstName })}</div>
+              <h1>{t('nav.hook')}</h1>
+              <p className="dhero__tag">{t('nav.tag', { sign: SIGN_NAME[lang] })}</p>
+              <Link to={next.to} className="dhero__next">
+                <span className="dhero__icon" aria-hidden="true">{next.icon}</span>
+                <span className="dhero__body">
+                  <b>{next.title}</b>
+                  <span>{next.sub}</span>
+                  {next.progress !== undefined && (
+                    <span className="dhero__bar"><i style={{ width: `${Math.round(next.progress * 100)}%` }} /></span>
+                  )}
+                </span>
+                <span className="btn btn--accent">{next.cta} →</span>
+              </Link>
             </div>
-
-            <div className="card anim-up d2">
-              <div className="card__title" style={{ marginBottom: 12 }}>🔥 {t('dash.streak')}</div>
-              <div className="streak">
-                {week.map((wk, i) => (
-                  <div className="streak__day" key={wk + i}>
-                    <div className={'streak__dot' + (i < streakDays ? ' on' : '')}>{i < streakDays ? '🔥' : ''}</div>
-                    <div className="streak__lbl">{t(wk)}</div>
-                  </div>
-                ))}
-              </div>
+            <div className="dhero__art" aria-hidden="true">
+              <Mascot size={170} float wave />
+              {['A', 'B', 'C'].map((l, i) => <span key={l} className={`dhero__tile dhero__tile--${i}`}>{l}</span>)}
             </div>
+          </section>
 
-            <div className="grid grid--3 anim-up d3">
-              <div className="card stat">
-                <div className="stat__num" style={{ fontSize: 40 }}>{learned}</div>
-                <div className="stat__desc">{t('dash.statLearned')}</div>
-              </div>
-              <div className="card stat">
-                <div className="stat__num" style={{ fontSize: 40 }}>{mastered}</div>
-                <div className="stat__desc">{t('dash.statMastered')}</div>
-              </div>
-              <div className="card stat">
-                <div className="stat__num" style={{ fontSize: 40 }}>{Math.max(0, 3 - learned)}</div>
-                <div className="stat__desc">{t('dash.statToQuizDesc')}</div>
+          <div className="dstats anim-up d1">
+            <div className="dstat" title={t('dash.streakHint')}>
+              <span aria-hidden="true">🔥</span><div><b>{streak}</b><small>{t('dash.streakUnit')}</small></div>
+            </div>
+            <div className="dstat">
+              <span aria-hidden="true">📚</span><div><b>{learned}</b><small>{t('dash.statLearned')}</small></div>
+            </div>
+            <div className="dstat">
+              <span aria-hidden="true">🏅</span><div><b>{mastered}</b><small>{t('dash.statMastered')}</small></div>
+            </div>
+            <div className="dstat dstat--level">
+              <span aria-hidden="true">⭐</span>
+              <div>
+                <b>{t('dash.level', { n: level })}</b>
+                <div className="mini-bar"><span style={{ width: `${(xpInLevel / XP_PER_LEVEL) * 100}%` }} /></div>
+                <small>{xpInLevel} / {XP_PER_LEVEL} XP</small>
               </div>
             </div>
           </div>
 
-          {/* Right column: learning journey path */}
-          <div className="card card--pad-lg anim-up d2">
-            <div className="card__title" style={{ fontSize: 22, marginBottom: 4 }}>{t('dash.journey')}</div>
-            <div className="path">
-              <div className="path__line" />
-              {nodes.map((n, i) => {
-                const locked = n.status === 'locked'
-                return (
-                  <div
-                    key={i}
-                    className={'node node--' + n.status}
-                    role="button"
-                    tabIndex={locked ? -1 : 0}
-                    onClick={() => !locked && navigate(n.to)}
-                    onKeyDown={(e) => !locked && e.key === 'Enter' && navigate(n.to)}
-                    style={{ cursor: locked ? 'not-allowed' : 'pointer' }}
-                  >
-                    <div className="node__badge">{n.status === 'done' ? '✓' : n.icon}</div>
-                    <div className="node__body">
-                      <div className="node__title">{t(n.titleKey)}</div>
-                      <div className="node__meta">{t(n.metaKey)}</div>
-                    </div>
-                    <span className="pill" style={{ background: locked ? 'var(--line)' : undefined }}>
-                      {n.status === 'done' ? t('dash.done') : locked ? t('dash.locked') : t('common.start')}
-                    </span>
-                  </div>
+          <section className="anim-up d2">
+            <h2 className="dash-section-head">{t('dash.chooseActivity')}</h2>
+            <div className="dacts">
+              {activities.map((a) => {
+                const inner = (
+                  <>
+                    <span className="dact__icon" aria-hidden="true">{a.icon}</span>
+                    <b>{a.title}</b>
+                    <small>{a.sub}</small>
+                  </>
                 )
+                return a.locked
+                  ? <div key={a.to} className={`dact dact--${a.tone} is-locked`} aria-disabled="true">{inner}</div>
+                  : <Link key={a.to} to={a.to} className={`dact dact--${a.tone}`}>{inner}</Link>
               })}
             </div>
-          </div>
-        </div>
+          </section>
+
+          <section className="anim-up d3">
+            <div className="row row--between dash-section-head">
+              <h2>{recent.length ? t('dash.recentWords') : t('dash.howTitle')}</h2>
+              {recent.length > 0 && <Link to="/deck">{t('dash.seeAll')} →</Link>}
+            </div>
+            {recent.length === 0 ? (
+              <ol className="dhow">
+                {[['🤔', 'dash.how1'], ['🤟', 'dash.how2'], ['🏆', 'dash.how3']].map(([icon, key], i) => (
+                  <li key={key}><span aria-hidden="true">{icon}</span><div><small>{i + 1}</small>{t(key)}</div></li>
+                ))}
+              </ol>
+            ) : (
+              <div className="word-strip">
+                {recent.map((w) => (
+                  <Link to="/deck" className="word-tile" key={w.id}>
+                    <img src={w.image} alt={w.english} />
+                    <div className="word-tile__id">{w.indonesian}</div>
+                    <div className="word-tile__en">{w.english}</div>
+                    <div className="mastery" title={`${w.mastery}/5`}>
+                      {Array.from({ length: 5 }, (_, i) => (
+                        <span key={i} className={'mastery__dot' + (i < w.mastery ? ' on' : '')} />
+                      ))}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
       )}
     </div>
   )

@@ -19,8 +19,8 @@ def _item_id() -> str:
     return "q-" + secrets.token_hex(4)
 
 
-def start_quiz(student, mode: str) -> tuple:
-    words = eligible_words(student)
+def start_quiz(student, mode: str, lang=None) -> tuple:
+    words = eligible_words(student, lang)
     if len(words) < Config.MIN_DECK_SIZE:
         return None, ("deck_too_small", 422, Config.MIN_DECK_SIZE - len(words))
 
@@ -46,6 +46,7 @@ def start_quiz(student, mode: str) -> tuple:
     _active_quizzes[quiz_id] = {
         "student_id": student.id,
         "mode": mode,
+        "lang": lang,
         "items": items,
         "results": {},
     }
@@ -73,7 +74,7 @@ def finish_quiz(student, quiz_id: str) -> tuple:
     if quiz["mode"] == "sign_word":
         for item in quiz["items"]:
             if results.get(item["id"]):
-                bump_mastery(student, item["prompt"].lower())
+                bump_mastery(student, item["prompt"].lower(), lang=quiz.get("lang"))
 
     # Quiz object can be discarded; progress is persisted in deck mastery.
     del _active_quizzes[quiz_id]

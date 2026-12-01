@@ -69,7 +69,7 @@ describe('SignPad request lifecycle', () => {
     vi.mocked(signService.start).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(session())
     render(<SignPad target="A" kind="letter" onComplete={vi.fn()} />)
     await flush()
-    expect(screen.getByText('sp.errGeneric')).toBeTruthy()
+    expect(screen.getByText('sp.errModel')).toBeTruthy()
     fireEvent.click(screen.getByText('common.retry'))
     await flush()
     expect(vi.mocked(signService.start)).toHaveBeenCalledTimes(2)

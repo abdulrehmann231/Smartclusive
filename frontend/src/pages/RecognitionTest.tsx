@@ -6,6 +6,7 @@ import './RecognitionTest.css'
 
 type Result = {
   frameId: number; landmarks: number[][]; handedness: string | null
+  imageWidth?: number; imageHeight?: number
   candidates: { label: string; score: number }[]; stableLabel: string | null
   feedback: string; modelMode: string; featureSchema: string
   timingsMs?: { landmarks: number; classification: number }
@@ -22,6 +23,7 @@ export default function RecognitionTest() {
   const [sample, setSample] = useState<Sample | null>(null)
   const [message, setMessage] = useState('Choose a letter, then start the camera.')
   const [recording, setRecording] = useState(false)
+  const [csvRows, setCsvRows] = useState<string[]>([])
   const [saved, setSaved] = useState<Recording | null>(null)
   const generation = useRef(0)
   const session = useRef<string | null>(null)
@@ -139,6 +141,27 @@ export default function RecognitionTest() {
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
+  function addRows() {
+    if (!saved) return
+    const rows = saved.samples.flatMap((s, i) => {
+      const r = s.result
+      if (r.landmarks.length !== 21 || !r.imageWidth || !r.imageHeight) return []
+      return [[saved.intendedLabel, saved.signerId.replace(/[^\w-]/g, '_'), saved.startedAt, i,
+        r.handedness ?? '', r.imageWidth, r.imageHeight, ...r.landmarks.flat()].join(',')]
+    })
+    setCsvRows(prev => [...prev, ...rows])
+    setSaved(null)
+  }
+  function downloadCsv() {
+    const head = ['label', 'signer_id', 'session', 'frame', 'handedness', 'width', 'height',
+      ...Array.from({ length: 21 }, (_, i) => [`x${i}`, `y${i}`, `z${i}`]).flat()].join(',')
+    const url = URL.createObjectURL(new Blob([[head, ...csvRows].join('\n') + '\n'], { type: 'text/csv' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `landmarks-${Date.now()}.csv`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   const result = sample?.result
   return <main className="recognition-test">
     <header><p className="test-eyebrow">RECOGNITION LAB</p><h1>Test one sign at a time</h1>
@@ -146,7 +169,7 @@ export default function RecognitionTest() {
     {DEMO_MODE ? <section className="test-panel"><h2>Real backend required</h2><p>This build uses demo mode. Set VITE_DEMO_MODE=false, configure VITE_API_URL, rebuild, and sign in to test the real model.</p></section> : <>
     <section className="test-panel test-controls">
       <label>Intended letter<select value={label} disabled={recording} onChange={e => setLabel(e.target.value)}>
-        {'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => <option key={l}>{l}</option>)}<option value="UNKNOWN">No valid sign / no hand</option>
+        {'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').map(l => <option key={l}>{l}</option>)}<option value="UNKNOWN">No valid sign / no hand</option>
       </select></label>
       <label>Signer nickname<input value={signer} disabled={recording} maxLength={40} onChange={e => setSigner(e.target.value)} /></label>
       <button className="btn btn--accent" onClick={running ? stop : start}>{running ? 'Stop camera' : 'Start camera'}</button>
@@ -157,6 +180,9 @@ export default function RecognitionTest() {
         <p>Camera frames are sent to your backend while running. The analyzed image below is unmirrored.</p>
         <button className="btn btn--accent" disabled={!running || !sample || recording} onClick={record}>{recording ? 'Recording…' : 'Record 4-second example'}</button>{' '}
         <button className="btn" disabled={!saved?.samples.length || recording} onClick={download}>Download example{saved ? ` (${saved.samples.length} frames)` : ''}</button>
+        <button className="btn" disabled={!saved?.samples.length || recording} onClick={addRows}>Add to landmark CSV</button>{' '}
+        <button className="btn" disabled={!csvRows.length} onClick={downloadCsv}>Download CSV ({csvRows.length} rows)</button>
+        <p>The CSV holds hand landmarks and the signer nickname, no images. Frames without a hand are skipped. Use a different nickname per person.</p>
         <p>Recording keeps up to 20 frames in this tab. Download includes camera images, which may show your face and room. Nothing is added to a training dataset automatically. Download before recording another example.</p>
       </section>
       <section className="test-panel"><h2>Model output</h2>

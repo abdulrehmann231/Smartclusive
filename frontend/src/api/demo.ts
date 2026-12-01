@@ -13,11 +13,9 @@ import type {
   QuizMode,
   QuizResult,
   QuizStart,
-  SignKind,
   Student,
   Video,
 } from './types'
-import type { SignProgress, SignSession } from '../services/signService'
 
 export const DEMO_STUDENT: Student = {
   id: 'demo-student',
@@ -65,10 +63,9 @@ function svgDataUri(label: string, emoji: string, hue = 199): string {
 }
 
 function aslReferenceImage(ch: string): string {
-  // Letter and number references are shipped in frontend/public/mock/asl.
+  // ASL only. Shipped in frontend/public/mock/asl.
   if (ch >= 'A' && ch <= 'Z') return `/mock/asl/letters/${ch}.svg`
-  if (ch >= '0' && ch <= '9') return `/mock/asl/numbers/${ch}.${ch === '0' ? 'svg' : 'jpg'}`
-  return svgDataUri(ch, '🤟', (ch.charCodeAt(0) * 17) % 360)
+  return `/mock/asl/numbers/${ch}.${ch === '0' ? 'svg' : 'jpg'}`
 }
 
 const wordImage = (w: DictWord) => svgDataUri(w.english, w.emoji, w.hue)
@@ -111,6 +108,7 @@ const deck: DeckWord[] = [
   return { id: `dw-${english}`, indonesian: w.indonesian, english, image: wordImage(w), mastery, learnedAt: daysAgo(days) }
 })
 
+// No BISINDO lesson videos yet.
 const VIDEOS: Video[] = [
   {
     id: 'v-letters',
@@ -151,7 +149,8 @@ export const demoApi = {
     indonesian: string
     english: string
     image: string
-  }): Promise<{ added: boolean; duplicate: boolean; word: DeckWord }> {
+    lang?: 'bisindo' | 'asl'
+  }): Promise<{ added: boolean; duplicate: boolean; signAdded?: boolean; word: DeckWord }> {
     const existing = deck.find((w) => w.english.toLowerCase() === word.english.toLowerCase())
     if (existing) return delay({ added: false, duplicate: true, word: { ...existing } })
     const dict = byEnglish(word.english)
@@ -220,7 +219,7 @@ export const demoApi = {
   },
 
   // ---------------- Quiz ----------------
-  async quizStart(mode: QuizMode): Promise<QuizStart> {
+  async quizStart(mode: QuizMode, _lang?: 'bisindo' | 'asl'): Promise<QuizStart> {
     if (deck.length < MIN_DECK_SIZE) {
       return Promise.reject({ status: 422, error: 'deck_too_small', needed: MIN_DECK_SIZE - deck.length })
     }
@@ -276,42 +275,5 @@ export const demoApi = {
     const quizId = `vq-${id}`
     activeQuizzes.set(quizId, { mode: 'video', items, results: {} })
     return delay({ completed: true, quiz: { quizId, items } })
-  },
-}
-
-// ---------------- Sign recognition ----------------
-// No ML model in demo mode: every captured frame counts as the next correct sign.
-
-class DemoSignSession implements SignSession {
-  private units: string[]
-  private progress: SignProgress
-  private stopped = false
-
-  constructor(target: string) {
-    const upper = target.toUpperCase()
-    this.units = upper.replace(/[^A-Z0-9]/g, '').split('')
-    this.progress = { matched: [], expected: this.units[0] ?? null, complete: this.units.length === 0, target: upper }
-  }
-
-  state(): SignProgress {
-    return this.progress
-  }
-
-  async sendFrame(_imageDataUrl: string): Promise<SignProgress> {
-    if (this.stopped || this.progress.complete) return this.progress
-    const matched = this.units.slice(0, this.progress.matched.length + 1)
-    const complete = matched.length >= this.units.length
-    this.progress = { ...this.progress, matched, complete, expected: complete ? null : this.units[matched.length] }
-    return delay(this.progress, 300)
-  }
-
-  stop(): void {
-    this.stopped = true
-  }
-}
-
-export const demoSignService = {
-  async start(target: string, _kind: SignKind): Promise<SignSession> {
-    return new DemoSignSession(target)
   },
 }
