@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { DeckWord } from '../api/types'
 import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
+import { SIGN_NAME, useSignLang } from '../store/signLang'
 import { Loading, ErrorState } from '../components/StateViews'
 import { Mascot } from '../components/Mascot'
 
@@ -39,6 +40,7 @@ interface NextStep {
 export function Dashboard() {
   const { student } = useAuth()
   const { t } = useI18n()
+  const lang = useSignLang()
   const [deck, setDeck] = useState<DeckWord[] | null>(null)
   const [error, setError] = useState('')
 
@@ -111,7 +113,7 @@ export function Dashboard() {
             <div className="dhero__text">
               <div className="dhero__hi">{t('dash.hi', { name: firstName })}</div>
               <h1>{t('nav.hook')}</h1>
-              <p className="dhero__tag">{t('nav.tag')}</p>
+              <p className="dhero__tag">{t('nav.tag', { sign: SIGN_NAME[lang] })}</p>
               <Link to={next.to} className="dhero__next">
                 <span className="dhero__icon" aria-hidden="true">{next.icon}</span>
                 <span className="dhero__body">

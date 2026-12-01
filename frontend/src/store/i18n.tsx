@@ -8,7 +8,7 @@ type Dict = Record<string, { id: string; en: string }>
 const DICT: Dict = {
   // Nav
   'nav.hook': { id: '“Sign It, Spell It, Learn It”', en: '“Sign It, Spell It, Learn It”' },
-  'nav.tag': { id: 'Fun English through Indonesian Sign Language (BISINDO)', en: 'Fun English through Indonesian Sign Language (BISINDO)' },
+  'nav.tag': { id: 'Fun English through {sign}', en: 'Fun English through {sign}' },
   'nav.home': { id: 'Beranda', en: 'Home' },
   'nav.cards': { id: 'Kartu Kata', en: 'Word Cards' },
   'nav.camera': { id: 'Kamera', en: 'Camera' },
@@ -22,8 +22,8 @@ const DICT: Dict = {
   'auth.signin': { id: 'Masuk', en: 'Sign In' },
   'auth.register': { id: 'Buat Akun', en: 'Create Account' },
   'auth.subtitle': {
-    id: 'Belajar Bahasa Inggris melalui Bahasa Isyarat Indonesia (BISINDO) bersama Smart Clusive',
-    en: 'Learn English through Indonesian Sign Language (BISINDO) with Smart Clusive',
+    id: 'Belajar Bahasa Inggris melalui {sign} bersama Smart Clusive',
+    en: 'Learn English through {sign} with Smart Clusive',
   },
   'auth.name': { id: 'Nama', en: 'Name' },
   'auth.email': { id: 'Email', en: 'Email' },
@@ -321,7 +321,7 @@ const DICT: Dict = {
   },
 
   // Footer
-  'footer.copy': { id: '© 2026 Smart Clusive · Fun English through Indonesian Sign Language (BISINDO)', en: '© 2026 Smart Clusive · Fun English through Indonesian Sign Language (BISINDO)' },
+  'footer.copy': { id: '© 2026 Smart Clusive · Fun English through {sign}', en: '© 2026 Smart Clusive · Fun English through {sign}' },
   'footer.tag': { id: 'Membuka akses ke dunia Tuli 🤟', en: 'Opening access to the Deaf world 🤟' },
 
   // Landing (public, pre-login)

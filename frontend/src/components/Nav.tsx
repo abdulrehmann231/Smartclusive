@@ -5,7 +5,7 @@ import { LangSwitcher } from './LangSwitcher'
 import { ThemeToggle } from './ThemeToggle'
 import { Mascot } from './Mascot'
 import { DEMO_MODE } from '../config'
-import { setSignLang, useSignLang } from '../store/signLang'
+import { SIGN_NAME, setSignLang, useSignLang } from '../store/signLang'
 
 const LINKS = [
   { to: '/', key: 'nav.home', end: true, icon: '🏠' },
@@ -36,7 +36,7 @@ export function Nav() {
           </span>
           <span>
             <div className="brand__name">Smart Clusive</div>
-            <div className="brand__tag">{t('nav.tag')}</div>
+            <div className="brand__tag">{t('nav.tag', { sign: SIGN_NAME[lang] })}</div>
           </span>
         </NavLink>
 

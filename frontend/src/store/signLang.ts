@@ -19,3 +19,9 @@ export function setSignLang(next: SignLang) {
 export function useSignLang(): SignLang {
   return useSyncExternalStore(l => { listeners.add(l); return () => { listeners.delete(l) } }, () => current)
 }
+
+/** Full English name, used in the tagline. */
+export const SIGN_NAME: Record<SignLang, string> = {
+  bisindo: 'Indonesian Sign Language (BISINDO)',
+  asl: 'American Sign Language (ASL)',
+}
