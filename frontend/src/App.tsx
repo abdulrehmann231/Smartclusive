@@ -4,7 +4,6 @@ import { AuthProvider, RequireAuth, useAuth } from './store/auth'
 import { I18nProvider, useI18n } from './store/i18n'
 import { ThemeProvider } from './store/theme'
 import { Nav } from './components/Nav'
-import { Landing } from './pages/Landing'
 import { ForgotPassword, Login, Register } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { Cards } from './pages/Cards'
@@ -35,11 +34,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 const guard = (el: React.ReactNode) => <RequireAuth>{el}</RequireAuth>
 
-// Home: Brilliant-style landing when logged out, the gamified dashboard when in.
+// Home: straight to login when logged out, the dashboard when in.
 function Home() {
   const { student, loading } = useAuth()
   if (loading) return <div className="state"><div className="spinner" />…</div>
-  return student ? <Dashboard /> : <Landing />
+  return student ? <Dashboard /> : <Navigate to="/login" replace />
 }
 
 export default function App() {

@@ -55,6 +55,8 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         <div style={{ marginBottom: 6 }}>
           <Mascot size={92} float wave />
         </div>
+        <p className="auth-hook">{t('nav.hook')}</p>
+        <p className="auth-tag">{t('nav.tag')}</p>
         <h1 style={{ marginBottom: 4 }}>{isRegister ? t('auth.register') : t('auth.signin')}</h1>
         <p className="muted">{t('auth.subtitle')}</p>
       </div>
