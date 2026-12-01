@@ -1030,3 +1030,27 @@ a.dact:hover { transform: translateY(-4px); border-color: var(--edge); text-deco
   .page--split .card:has(.steps) .sign-head { display: none; }
 }
 
+
+/* ---------------- Camera media wrapper ---------------- */
+.camera__media { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.camera__media.is-mirrored { transform: scaleX(-1); }
+.camera .camera__media > video { position: static; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.camera__msg { display: none; }
+
+/* Phones: the camera gets the space, and the feedback is written on it. */
+@media (max-width: 760px) {
+  .page--split .signpad > .camera:not(:has(.camera__denied)) { height: clamp(230px, calc(100dvh - 392px), 520px); aspect-ratio: auto; width: 100%; }
+  .page--split .quiz-bar + .fs-split .signpad > .camera:not(:has(.camera__denied)) { height: clamp(230px, calc(100dvh - 362px), 520px); }
+  .camera__msg { display: block; position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; padding: 7px 10px; border-radius: 12px;
+    background: rgba(0, 0, 0, .66); color: #fff; font-weight: 700; font-size: 13.5px; line-height: 1.25; text-align: center; }
+  .camera__msg:empty { display: none; }
+  .camera__guide { inset: 5%; }
+  .camera__guide span { display: none; }
+  .camera__letter { width: 42px; height: 42px; font-size: 22px; top: 8px; right: 8px; }
+  .page--split .signpad__second, .page--split .signpad__top3, .page--split .signpad__note, .page--split .signpad > .alert--info { display: none; }
+  /* Still announced by screen readers; the visible copy is on the camera. */
+  .page--split .signpad > .signpad__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 !important; }
+  .page--split .signpad__actions { margin-top: 8px; }
+  .page--split .signpad__actions .btn { flex: 1; }
+  .page--split .fs-note { font-size: 10.5px; margin-top: 2px; }
+}

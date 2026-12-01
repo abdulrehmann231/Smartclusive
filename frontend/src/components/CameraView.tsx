@@ -194,7 +194,13 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
   return (
     <div className={'camera' + (square ? ' camera--square' : '')}>
       {/* Keep the element mounted while granted so the ref exists for binding. */}
-      {showVideo && <video ref={videoRef} className={mirrored ? 'is-mirrored' : undefined} playsInline muted autoPlay onLoadedData={() => setLive(true)} />}
+      {/* The wrapper takes the size and the mirroring: Safari mis-sizes a video that is itself
+          absolutely positioned, transformed and centered by the grid. */}
+      {showVideo && (
+        <div className={'camera__media' + (mirrored ? ' is-mirrored' : '')}>
+          <video ref={videoRef} playsInline muted autoPlay onLoadedData={() => setLive(true)} />
+        </div>
+      )}
       {showVideo && !!hands?.length && (
         // "slice" crops exactly like the video's object-fit: cover.
         <svg className={'camera__hands' + (mirrored ? ' is-mirrored' : '') + (handsOk ? ' is-ok' : '')} aria-hidden="true"

@@ -132,6 +132,10 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
         handsOk={progress.feedback === 'hold' || progress.feedback === 'accepted'}
         overlay={capturing && (
           <>
+            <div className="camera__msg" aria-hidden="true">
+              {progress.needsSecondHand ? t('sp.secondHand', { x: progress.expected ?? '' })
+                : progress.feedback ? t(`sp.feedback.${progress.feedback}`, { x: progress.candidates?.[0]?.label ?? '' }) : ''}
+            </div>
             <div className="camera__guide"><span>{t(lang === 'asl' ? 'sp.guideOne' : 'sp.guide')}</span></div>
             {progress.expected && <div className="camera__letter">{progress.expected}</div>}
           </>
@@ -150,7 +154,7 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
       </div>
 
       {capturing && progress.feedback && (
-        <p role="status" style={{ marginTop: 12 }}>
+        <p role="status" className="signpad__status" style={{ marginTop: 12 }}>
           {t(`sp.feedback.${progress.feedback}`, {
             x: progress.candidates?.[0]?.label ?? '',
           })}
@@ -158,7 +162,7 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
       )}
 
       {capturing && progress.needsSecondHand && (
-        <div className="alert signpad__dark">🤲 {t('sp.secondHand', { x: progress.expected ?? '' })}</div>
+        <div className="alert signpad__dark signpad__second">🤲 {t('sp.secondHand', { x: progress.expected ?? '' })}</div>
       )}
       {capturing && !!progress.candidates?.length && (
         <div className="signpad__top3">
