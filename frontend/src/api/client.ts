@@ -87,6 +87,10 @@ const realApi = {
     return request('POST', '/api/auth/forgot-password', { email })
   },
 
+  async verifyResetCode(email: string, code: string): Promise<{ ok: boolean }> {
+    return request('POST', '/api/auth/verify-reset-code', { email, code })
+  },
+
   async resetPassword(email: string, code: string, password: string): Promise<AuthResult> {
     return request('POST', '/api/auth/reset-password', { email, code, password })
   },

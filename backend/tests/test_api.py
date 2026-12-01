@@ -153,6 +153,38 @@ def test_reset_code_stops_after_too_many_wrong_guesses(client, outbox):
     assert _reset(client, "guess@example.com", code).get_json()["error"] == "invalid_code"
 
 
+def _verify_code(client, email, code):
+    return client.post("/api/auth/verify-reset-code", json={"email": email, "code": code})
+
+
+def test_code_is_checked_before_the_new_password(client, outbox):
+    _auth(client, email="step@example.com")
+    _forgot(client, "step@example.com")
+    code = outbox[0]["code"]
+    wrong = "000000" if code != "000000" else "111111"
+
+    r = _verify_code(client, "step@example.com", wrong)
+    assert r.status_code == 400 and r.get_json()["error"] == "invalid_code"
+    r = _verify_code(client, "step@example.com", code)
+    assert r.status_code == 200 and r.get_json() == {"ok": True}
+    # Checking does not use the code up: it still sets the password afterwards.
+    assert _reset(client, "step@example.com", code).status_code == 200
+    assert _verify_code(client, "step@example.com", code).status_code == 400
+    assert _verify_code(client, "nobody@example.com", code).status_code == 400
+
+
+def test_wrong_checks_count_towards_the_attempt_limit(client, outbox):
+    _auth(client, email="check@example.com")
+    _forgot(client, "check@example.com")
+    code = outbox[0]["code"]
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(3):
+        _verify_code(client, "check@example.com", wrong)
+    for _ in range(2):
+        _reset(client, "check@example.com", wrong)
+    assert _verify_code(client, "check@example.com", code).status_code == 400
+
+
 def test_reset_code_expires(client, outbox):
     _auth(client, email="late@example.com")
     _forgot(client, "late@example.com")
@@ -195,7 +227,18 @@ def test_reset_email_content():
 
     msg = build_reset_message("a@example.com", "Ana", "042917", 15)
     assert msg["To"] == "a@example.com"
-    assert "042917" in msg["Subject"] and "042917" in msg.get_content()
+    assert "042917" in msg["Subject"]
+    text = msg.get_body(("plain",)).get_content()
+    page = msg.get_body(("html",)).get_content()
+    assert "042917" in text and "042917" in page and "15" in text
+
+
+def test_reset_email_escapes_the_name():
+    from smartclusive.mailer import build_reset_message
+
+    msg = build_reset_message("a@example.com", "<script>x</script>", "123456", 15)
+    page = msg.get_body(("html",)).get_content()
+    assert "<script>" not in page and "&lt;script&gt;" in page
 
 
 def test_reset_email_is_sent_with_gmail_login(monkeypatch):

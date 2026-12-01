@@ -85,20 +85,37 @@ def request_password_reset(email: str) -> None:
     mailer.send_reset_code(student.email, student.name, code, minutes)
 
 
+def _check_code(email: str, code: str) -> tuple:
+    """(student, reset) when the code is the newest unused one and still valid, else (None, None).
+
+    A wrong guess counts towards RESET_MAX_ATTEMPTS.
+    """
+    student = Student.query.filter_by(email=email.lower().strip()).first()
+    if student is None:
+        return None, None
+    reset = (PasswordReset.query.filter_by(student_id=student.id, used=False)
+             .order_by(PasswordReset.created_at.desc()).first())
+    if reset is None or reset.expires_at < _now() or reset.attempts >= RESET_MAX_ATTEMPTS:
+        return None, None
+    if not _verify(str(code).strip(), reset.code_hash):
+        reset.attempts += 1
+        db.session.commit()
+        return None, None
+    return student, reset
+
+
+def verify_reset_code(email: str, code: str) -> bool:
+    """Check the code before the learner types a new password. The code stays usable."""
+    student, _ = _check_code(email, code)
+    return student is not None
+
+
 def reset_password(email: str, code: str, password: str) -> tuple:
     """Set a new password with the emailed code, then sign out every other session."""
     if len(password) < MIN_PASSWORD_LENGTH:
         return None, "weak_password"
-    student = Student.query.filter_by(email=email.lower().strip()).first()
+    student, reset = _check_code(email, code)
     if student is None:
-        return None, "invalid_code"
-    reset = (PasswordReset.query.filter_by(student_id=student.id, used=False)
-             .order_by(PasswordReset.created_at.desc()).first())
-    if reset is None or reset.expires_at < _now() or reset.attempts >= RESET_MAX_ATTEMPTS:
-        return None, "invalid_code"
-    if not _verify(str(code).strip(), reset.code_hash):
-        reset.attempts += 1
-        db.session.commit()
         return None, "invalid_code"
 
     reset.used = True
