@@ -94,7 +94,7 @@ const DICT: Dict = {
   'sp.guide': { id: 'Letakkan kedua tangan di sini', en: 'Keep both hands here' },
   'sp.errModel': { id: 'Model {lang} gagal dimuat. Periksa koneksi lalu coba lagi.', en: 'Could not load the {lang} model. Check your connection and retry.' },
   'sp.dark': { id: 'Ruangan terlalu gelap. Nyalakan lampu atau hadap ke cahaya.', en: 'Too dark. Turn on a light or face a light source.' },
-  'fs.noImages': { id: 'Gambar referensi BISINDO belum tersedia.', en: 'BISINDO reference images are not available yet.' },
+  'fs.unverified': { id: 'Foto dilihat dari depan. Belum diperiksa GERKATIN.', en: 'Photos are seen from the front. Not yet reviewed by GERKATIN.' },
   'vid.none': { id: 'Video BISINDO belum tersedia.', en: 'No BISINDO videos yet.' },
   'cam.hintPhoto': { id: 'Izinkan kamera agar kamu bisa memotret objek.', en: 'Allow the camera so you can photograph an object.' },
   'vid.noneHint': { id: 'Sambil menunggu, kamu bisa belajar lewat Kartu Kata.', en: 'Meanwhile, you can learn with Word Cards.' },
