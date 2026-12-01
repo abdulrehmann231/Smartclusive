@@ -63,7 +63,7 @@ export function Cards() {
   }
 
   return (
-    <div className="page page--narrow">
+    <div className={'page ' + (step === 'fingerspell' ? 'page--split' : 'page--mid')}>
       <div className="page-head">
         <div className="eyebrow">{t('cards.eyebrow')}</div>
         <h1>{t('cards.title')}</h1>
@@ -75,7 +75,7 @@ export function Cards() {
         <div className="card"><Loading /></div>
       ) : (
         <div className="card card--pad-lg">
-          <div className="center">
+          <div className="center sign-hide">
             <div className="card__sub">{t('cards.prompt')}</div>
             <span className="pill">{t('cards.indonesianLabel')}</span>
             <h2 style={{ fontSize: 34, textTransform: 'capitalize', margin: '6px 0 18px' }}>{card.indonesian}</h2>
@@ -120,8 +120,11 @@ export function Cards() {
 
           {step === 'fingerspell' && fs && (
             <>
-              <Alert kind="success">{t('cards.correct')}</Alert>
-              <div className="stack">
+              <div className="sign-head">
+                <h2>{card.indonesian}</h2>
+                <Alert kind="success">{t('cards.correct')}</Alert>
+              </div>
+              <div className="fs-split">
                 <FingerspellReference fs={fs} />
                 <SignPad target={fs.word} kind="word" onComplete={onSigned} />
               </div>

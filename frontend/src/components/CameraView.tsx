@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../store/i18n'
+import { DEMO_MODE } from '../config'
 
-// Signing frames go to the backend on every tick, so keep them small: on a
-// high-latency link a 640px/0.85 JPEG (~23 KB) took ~2x longer per round trip
-// than 320px (~6 KB). MediaPipe downsamples to ~224px internally anyway.
-const SIGN_FRAME_MAX_SIDE = 320
-const SIGN_FRAME_JPEG_QUALITY = 0.7
+// Signing frames are classified on this device.
+const SIGN_FRAME_MAX_SIDE = 640
+const SIGN_FRAME_JPEG_QUALITY = 0.9
+
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]]
 
 type Perm = 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable'
 
@@ -26,33 +28,59 @@ interface Props {
   signing?: boolean
   onCaptureError?: () => void
   overlay?: React.ReactNode
+  facing?: 'user' | 'environment'
+  canFlip?: boolean
+  square?: boolean
+  hands?: { x: number; y: number }[][]
+  handsFrame?: [number, number]
+  handsOk?: boolean
+  onReadyChange?: (ready: boolean) => void
 }
 
 // Live camera with explicit permission gating + graceful fallbacks
 // (fingerspelling-recognition spec: no capture until consent).
-export function CameraView({ active = true, box, boxLabel, onCapture, captureSignal, overlay, signing = false, onCaptureError }: Props) {
+export function CameraView({ active = true, box, boxLabel, onCapture, captureSignal, overlay, signing = false, onCaptureError, facing: initialFacing = 'user', canFlip = false, square = false, onReadyChange, hands, handsFrame = [4, 3], handsOk = false }: Props) {
   const { t } = useI18n()
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const cameraRequestRef = useRef(0)
   const streamRef = useRef<MediaStream | null>(null)
   const [perm, setPerm] = useState<Perm>('idle')
+  const [facing, setFacing] = useState(initialFacing)
+  const [live, setLive] = useState(false)
+  // CSS only: captured frames stay unmirrored, as the model expects.
+  const [mirrored, setMirrored] = useState(initialFacing === 'user')
+  const readyRef = useRef(onReadyChange)
+  readyRef.current = onReadyChange
+  useEffect(() => { readyRef.current?.(live && perm === 'granted') }, [live, perm])
 
-  async function requestCamera() {
+  async function requestCamera(nextFacing: 'user' | 'environment' = facing) {
     if (!navigator.mediaDevices?.getUserMedia) {
       setPerm('unavailable')
       return
     }
     setPerm('requesting')
+    setLive(false)
     const requestId = ++cameraRequestRef.current
+    // Phones often cannot open a second camera while the first is held.
+    streamRef.current?.getTracks().forEach((track) => track.stop())
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing }, audio: false })
       if (requestId !== cameraRequestRef.current) {
         stream.getTracks().forEach((track) => track.stop())
         return
       }
       streamRef.current?.getTracks().forEach((track) => track.stop())
       streamRef.current = stream
+      stream.getVideoTracks?.()[0]?.addEventListener?.('ended', () => {
+        if (streamRef.current !== stream) return
+        setLive(false)
+        setPerm('unavailable')
+      })
+      // Use the camera we actually got: laptops ignore a rear-camera request.
+      const actual = stream.getVideoTracks?.()[0]?.getSettings?.().facingMode
+      setFacing(nextFacing)
+      setMirrored(actual ? actual === 'user' : nextFacing === 'user')
       // Render the <video> first, then bind the stream in the effect below.
       setPerm('granted')
     } catch (err: unknown) {
@@ -60,6 +88,10 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
       const name = (err as { name?: string })?.name
       setPerm(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'unavailable')
     }
+  }
+
+  function flip() {
+    void requestCamera(facing === 'user' ? 'environment' : 'user')
   }
 
   // Attach the stream once the <video> element is actually in the DOM.
@@ -104,9 +136,11 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
     }
     if (v && ctx && perm === 'granted' && v.videoWidth) {
       ctx.drawImage(v, 0, 0, w, h)
-      onCapture(signing ? canvas.toDataURL('image/jpeg', SIGN_FRAME_JPEG_QUALITY) : canvas.toDataURL('image/png'))
+      onCapture(canvas.toDataURL('image/jpeg', signing ? SIGN_FRAME_JPEG_QUALITY : 0.9))
+    } else if (!DEMO_MODE) {
+      onCaptureError?.()
     } else {
-      // Fallback placeholder snapshot so the mock flow still works without a real camera.
+      // Demo only: placeholder snapshot so the mock flow works without a real camera.
       if (ctx) {
         ctx.fillStyle = '#170f22'
         ctx.fillRect(0, 0, w, h)
@@ -125,15 +159,33 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
   const showFallback = perm === 'denied' || perm === 'unavailable'
 
   return (
-    <div className="camera">
+    <div className={'camera' + (square ? ' camera--square' : '')}>
       {/* Keep the element mounted while granted so the ref exists for binding. */}
-      {showVideo && <video ref={videoRef} playsInline muted autoPlay />}
+      {showVideo && <video ref={videoRef} className={mirrored ? 'is-mirrored' : undefined} playsInline muted autoPlay onLoadedData={() => setLive(true)} />}
+      {showVideo && !!hands?.length && (
+        // "slice" crops exactly like the video's object-fit: cover.
+        <svg className={'camera__hands' + (mirrored ? ' is-mirrored' : '') + (handsOk ? ' is-ok' : '')} aria-hidden="true"
+          viewBox={`0 0 ${handsFrame[0]} ${handsFrame[1]}`} preserveAspectRatio="xMidYMid slice">
+          {hands.map((pts, h) => (
+            <g key={h} strokeWidth={handsFrame[0] / 200}>
+              {BONES.map(([a, b]) => pts[a] && pts[b] && (
+                <line key={`${a}-${b}`} x1={pts[a].x * handsFrame[0]} y1={pts[a].y * handsFrame[1]}
+                  x2={pts[b].x * handsFrame[0]} y2={pts[b].y * handsFrame[1]} />
+              ))}
+              {pts.map((p, i) => <circle key={i} cx={p.x * handsFrame[0]} cy={p.y * handsFrame[1]} r={handsFrame[0] / 130} />)}
+            </g>
+          ))}
+        </svg>
+      )}
+      {showVideo && canFlip && (
+        <button type="button" className="camera__flip" onClick={flip} aria-label={t('cam.flip')} title={t('cam.flip')}>🔄</button>
+      )}
 
       {showAsk && (
         <div className="camera__denied">
           <div style={{ fontSize: 40 }}>📷</div>
           <p>{t('cam.needs')}</p>
-          <button className="btn btn--accent" onClick={requestCamera} disabled={perm === 'requesting'}>
+          <button className="btn btn--accent" onClick={() => requestCamera()} disabled={perm === 'requesting'}>
             {perm === 'requesting' ? t('cam.requesting') : t('cam.allow')}
           </button>
         </div>
@@ -143,11 +195,11 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
         <div className="camera__denied">
           <div style={{ fontSize: 40 }}>{perm === 'denied' ? '🚫' : '📷'}</div>
           <p>{perm === 'denied' ? t('cam.denied') : t('cam.unavailable')}</p>
-          <p className="camera__hint">{t('cam.hint')}</p>
+          <p className="camera__hint">{t(signing ? 'cam.hint' : 'cam.hintPhoto')}</p>
           <button
             className="btn btn--ghost"
             style={{ color: '#fff', borderColor: 'rgba(255,255,255,.5)' }}
-            onClick={requestCamera}
+            onClick={() => requestCamera()}
           >
             {t('common.retry')}
           </button>

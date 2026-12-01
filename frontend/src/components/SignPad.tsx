@@ -3,7 +3,7 @@ import type { SignKind } from '../api/types'
 import { signService, type SignProgress, type SignSession } from '../services/signService'
 import { CameraView } from './CameraView'
 import { useI18n } from '../store/i18n'
-import { DEMO_MODE } from '../config'
+import { useSignLang } from '../store/signLang'
 
 interface Props {
   target: string
@@ -12,10 +12,11 @@ interface Props {
   onCancel?: () => void
 }
 
-const FRAME_INTERVAL_MS = 100
+const FRAME_INTERVAL_MS = 60
 
 export function SignPad({ target, kind, onComplete, onCancel }: Props) {
   const { t } = useI18n()
+  const lang = useSignLang()
   const units = useMemo(() => target.toUpperCase().replace(/[^A-Z0-9]/g, '').split(''), [target])
   const [progress, setProgress] = useState<SignProgress>({
     matched: [],
@@ -53,12 +54,12 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
     setReady(false)
     setError('')
     setProgress({ matched: [], expected: units[0] ?? null, complete: false, target })
-    signService.start(target, kind).then((session) => {
+    signService.start(target, kind, lang).then((session) => {
       if (!alive) { session.stop(); return }
       sessionRef.current = session
       setProgress(session.state())
       setReady(true)
-    }).catch(() => { if (alive) setError(t('sp.errGeneric')) })
+    }).catch(() => { if (alive) setError(t('sp.errModel', { lang: lang.toUpperCase() })) })
     return () => {
       alive = false
       generationRef.current += 1
@@ -69,7 +70,7 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
     }
     // A language change must not reset a signing session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, kind, attempt])
+  }, [target, kind, attempt, lang])
 
   function scheduleCapture() {
     if (!capturingRef.current) return
@@ -125,9 +126,16 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1)
 
   return (
-    <div>
-      {/* Demo mode grades no real frames, so it keeps the placeholder fallback for visitors without a camera. */}
-      <CameraView active signing={!DEMO_MODE} onCapture={handleCapture} onCaptureError={captureUnavailable} captureSignal={captureSignal} />
+    <div className={'signpad' + (capturing ? ' is-capturing' : '')}>
+      <CameraView active signing square={lang === 'bisindo'} onCapture={handleCapture} onCaptureError={captureUnavailable} captureSignal={captureSignal}
+        hands={capturing ? progress.hands : undefined} handsFrame={[progress.frameWidth ?? 4, progress.frameHeight ?? 3]}
+        handsOk={progress.feedback === 'hold' || progress.feedback === 'accepted'}
+        overlay={capturing && (
+          <>
+            <div className="camera__guide"><span>{t(lang === 'asl' ? 'sp.guideOne' : 'sp.guide')}</span></div>
+            {progress.expected && <div className="camera__letter">{progress.expected}</div>}
+          </>
+        )} />
 
       <div className="signpad__target">
         {units.map((u, i) => {
@@ -147,6 +155,15 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
             x: progress.candidates?.[0]?.label ?? '',
           })}
         </p>
+      )}
+
+      {capturing && !!progress.candidates?.length && (
+        <div className="signpad__top3">
+          {progress.candidates.map((c) => <span key={c.label}><b>{c.label}</b> {Math.round(c.score * 100)}%</span>)}
+        </div>
+      )}
+      {capturing && progress.luma !== undefined && progress.luma < 70 && (
+        <div className="alert signpad__dark">💡 {t('sp.dark')}</div>
       )}
 
       {multiDigit && <div className="card__sub">{t('sp.multiDigit')}</div>}
@@ -171,7 +188,7 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
               ? t('sp.signThe', { kind: noun, x: progress.expected ?? '' })
               : t('sp.startPrompt', { kind: noun })}
           </div>
-          <div className="row mt">
+          <div className="row mt signpad__actions">
             {!capturing ? (
               <button className="btn btn--primary" onClick={startCapturing} disabled={!ready}>
                 {t('sp.startBtn')}
@@ -187,8 +204,8 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
               </button>
             )}
           </div>
-          <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
-            {t('sp.liveNote')}
+          <p className="muted signpad__note" style={{ fontSize: 12, marginTop: 10 }}>
+            {t(lang === 'asl' ? 'sp.liveNoteAsl' : 'sp.liveNote')}
           </p>
         </>
       )}

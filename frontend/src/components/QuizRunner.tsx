@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { QuizItem } from '../api/types'
 import { api } from '../api/client'
 import { SignPad } from './SignPad'
-import { Alert } from './StateViews'
 import { Confetti } from './Confetti'
 import { useI18n } from '../store/i18n'
 
@@ -52,26 +51,23 @@ export function QuizRunner({ quizId, items, onExit }: Props) {
 
   return (
     <div>
-      <div className="row row--between" style={{ marginBottom: 12 }}>
-        <span className="pill">{kindLabel(item.kind)}</span>
-        <span className="muted">{t('qr.question', { a: idx + 1, b: items.length })}</span>
-      </div>
-
-      <div className="center">
-        <div className="card__sub">{t('qr.signThis', { kind: kindLabel(item.kind).toLowerCase() })}</div>
-        <h2 style={{ fontSize: 40, letterSpacing: 2, margin: '4px 0 14px' }}>{item.prompt}</h2>
-      </div>
-
-      <SignPad key={item.id} target={item.prompt} kind={item.kind} onComplete={() => record(true)} />
-
-      <Alert kind="info">
-        <div className="row row--between">
-          <span>{t('qr.cantDo')}</span>
-          <button className="btn btn--ghost btn--sm" onClick={() => record(false)}>
+      <div className="quiz-head">
+        <div>
+          <div className="card__sub">{t('qr.signThis', { kind: kindLabel(item.kind).toLowerCase() })}</div>
+          <h2>{item.prompt}</h2>
+        </div>
+        <div className="quiz-head__side">
+          <span className="muted">{t('qr.question', { a: idx + 1, b: items.length })}</span>
+          <button className="btn btn--ghost btn--sm" title={t('qr.cantDo')} onClick={() => record(false)}>
             {t('qr.skip')}
           </button>
         </div>
-      </Alert>
+      </div>
+      <div className="quiz-bar" aria-hidden="true"><span style={{ width: `${(idx / items.length) * 100}%` }} /></div>
+
+      <div className="fs-split">
+        <SignPad key={item.id} target={item.prompt} kind={item.kind} onComplete={() => record(true)} />
+      </div>
     </div>
   )
 }

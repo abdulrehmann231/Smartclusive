@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { QuizItem, Video } from '../api/types'
 import { useI18n } from '../store/i18n'
+import { useSignLang } from '../store/signLang'
 import { Loading, ErrorState, Alert } from '../components/StateViews'
 import { VideoPlayer } from '../components/VideoPlayer'
 import { QuizRunner } from '../components/QuizRunner'
 
+// Every current lesson teaches ASL; BISINDO lessons are recognized by title.
+const isBisindo = (v: Video) => /bisindo/i.test(v.title)
+
 export function Videos() {
   const { t } = useI18n()
+  const lang = useSignLang()
   const [videos, setVideos] = useState<Video[] | null>(null)
   const [error, setError] = useState('')
   const [quiz, setQuiz] = useState<{ quizId: string; items: QuizItem[]; forTitle: string } | null>(null)
@@ -16,9 +22,9 @@ export function Videos() {
   function load() {
     setError('')
     setVideos(null)
-    api.getVideos().then((r) => setVideos(r.videos)).catch(() => setError(t('vid.errLoad')))
+    api.getVideos().then((r) => setVideos(r.videos.filter((v) => isBisindo(v) === (lang === 'bisindo')))).catch(() => setError(t('vid.errLoad')))
   }
-  useEffect(load, [])
+  useEffect(() => { setQuiz(null); load() }, [lang])
 
   async function onEnded(v: Video) {
     const res = await api.completeVideo(v.id)
@@ -28,7 +34,7 @@ export function Videos() {
 
   if (quiz) {
     return (
-      <div className="page page--narrow">
+      <div className="page page--split">
         <div className="page-head">
           <div className="eyebrow">{t('vid.quizEyebrow')}</div>
           <h1>{quiz.forTitle}</h1>
@@ -51,8 +57,8 @@ export function Videos() {
     <div className="page">
       <div className="page-head">
         <div className="eyebrow">{t('vid.eyebrow')}</div>
-        <h1>{t('vid.title')}</h1>
-        <p>{t('vid.lead')}</p>
+        <h1>{t('vid.title', { lang: lang.toUpperCase() })}</h1>
+        {!!videos?.length && <p>{t('vid.lead')}</p>}
       </div>
 
       {error ? (
@@ -60,6 +66,14 @@ export function Videos() {
       ) : !videos ? (
         <div className="card"><Loading /></div>
       ) : (
+        videos.length === 0 ? (
+          <div className="card center empty-videos">
+            <div style={{ fontSize: 44 }} aria-hidden="true">🎬</div>
+            <div className="card__title">{t('vid.none')}</div>
+            <p className="muted">{t('vid.noneHint')}</p>
+            <Link to="/learn/cards" className="btn btn--primary">{t('common.startLearning')}</Link>
+          </div>
+        ) :
         <div className="grid grid--2">
           {videos.map((v) => {
             const readyQuiz = readyQuizFor[v.id]

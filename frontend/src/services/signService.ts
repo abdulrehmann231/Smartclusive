@@ -1,6 +1,7 @@
 import type { SignKind } from '../api/types'
-import { DEMO_MODE } from '../config'
-import { demoSignService } from '../api/demo'
+import type { SignLang } from '../store/signLang'
+import { aslSignService } from './aslSession'
+import { bisindoSignService } from './bisindoSession'
 
 export interface SignProgress {
   matched: string[]
@@ -8,6 +9,10 @@ export interface SignProgress {
   complete: boolean
   target: string
   feedback?: 'ready' | 'no_hand' | 'uncertain' | 'different_sign' | 'hold' | 'accepted' | 'release_hand' | 'complete' | 'model_unavailable'
+  luma?: number
+  hands?: { x: number; y: number }[][]
+  frameWidth?: number
+  frameHeight?: number
   candidates?: { label: string; score: number }[]
   timingsMs?: { landmarks: number; classification: number }
 }
@@ -56,62 +61,8 @@ export async function signRequest<T>(method: string, path: string, body?: unknow
   return data as T
 }
 
-function stripDataUrlPrefix(dataUrl: string): string {
-  const idx = dataUrl.indexOf(',')
-  return idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl
+// Both sign languages are recognized in the browser; signing frames never leave the device.
+export const signService = {
+  start: (target: string, kind: SignKind, lang: SignLang): Promise<SignSession> =>
+    (lang === 'asl' ? aslSignService : bisindoSignService).start(target, kind),
 }
-
-class RestSignSession implements SignSession {
-  private sessionId: string
-  private progress: SignProgress
-  private stopped = false
-  private frameId = 0
-  private pending: AbortController | null = null
-
-  constructor(sessionId: string, initial: SignProgress) {
-    this.sessionId = sessionId
-    this.progress = initial
-  }
-
-  state(): SignProgress {
-    return this.progress
-  }
-
-  async sendFrame(imageDataUrl: string): Promise<SignProgress> {
-    if (this.stopped) return this.progress
-    if (this.pending) throw { error: 'frame_in_flight' }
-    const controller = new AbortController()
-    this.pending = controller
-    const timeout = window.setTimeout(() => controller.abort(), 8000)
-    try {
-      const res = await signRequest<SignProgress>('POST', '/api/sign/frame', {
-        sessionId: this.sessionId,
-        image: stripDataUrlPrefix(imageDataUrl),
-        frameId: this.frameId++,
-      }, controller.signal)
-      if (!this.stopped) this.progress = res
-      return this.progress
-    } finally {
-      window.clearTimeout(timeout)
-      if (this.pending === controller) this.pending = null
-    }
-  }
-
-  stop(): void {
-    this.stopped = true
-    this.pending?.abort()
-    signRequest('POST', '/api/sign/stop', { sessionId: this.sessionId }).catch(() => {})
-  }
-}
-
-const restSignService = {
-  async start(target: string, kind: SignKind): Promise<SignSession> {
-    const res = await signRequest<{ sessionId: string; state: SignProgress }>('POST', '/api/sign/start', {
-      target,
-      kind,
-    })
-    return new RestSignSession(res.sessionId, res.state)
-  },
-}
-
-export const signService: typeof restSignService = DEMO_MODE ? demoSignService : restSignService

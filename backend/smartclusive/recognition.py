@@ -61,6 +61,32 @@ def _import_np():
     return _np
 
 
+# Feature schemas share the same 77 columns, so the trained model carries its own version.
+LEGACY_FEATURE_SCHEMA = 2
+FEATURE_SCHEMA = 3
+
+
+def build_features(pts, handedness, width, height, schema=FEATURE_SCHEMA):
+    """Build the 77-D vector. Schema 3 must match the training notebook exactly."""
+    pts = [list(point) for point in pts]
+    if schema >= 3:
+        # MediaPipe scales x and z by image width but y by image height.
+        for point in pts:
+            point[1] *= height / width
+    if handedness == "Left":
+        for point in pts:
+            point[0] = -point[0]
+    palm = compute_palm_features(pts)
+    if schema >= 3:
+        np = _import_np()
+        arr = np.asarray(pts, dtype=np.float32)
+        scale = float(np.linalg.norm(arr - arr[0], axis=1).max())
+        if scale > 1e-6:
+            palm[9] /= scale   # thumb_x
+            palm[10] /= scale  # thumb_y
+    return normalize_landmarks(pts) + palm
+
+
 def normalize_landmarks(pts: List[List[float]]) -> List[float]:
     """Translate to wrist origin and scale by max hand extent."""
     np = _import_np()
@@ -166,6 +192,7 @@ class ASLRecognizer:
     def __init__(self):
         self.mode = "demo"  # 'model' | 'knn' | 'demo'
         self.model = None
+        self.feature_schema = LEGACY_FEATURE_SCHEMA
         self.classes: List[str] = []
         self.templates: Dict[str, List[List[float]]] = {}
         self._load()
@@ -179,6 +206,10 @@ class ASLRecognizer:
                     self.classes = sorted(json.load(f))
                 if getattr(self.model, "n_features_in_", None) != 77:
                     raise ValueError("ASL model requires the legacy 77-feature schema")
+                self.feature_schema = int(
+                    getattr(self.model, "feature_schema_", LEGACY_FEATURE_SCHEMA))
+                if self.feature_schema not in (LEGACY_FEATURE_SCHEMA, FEATURE_SCHEMA):
+                    raise ValueError("unsupported ASL feature schema")
                 if set(self.classes) != set(self.model.classes_):
                     raise ValueError("ASL model and label file do not match")
                 self.mode = "model"
@@ -255,12 +286,11 @@ class ASLRecognizer:
             pts = [[lm.x, lm.y, lm.z] for lm in hand.landmark]
             if diagnostics is not None:
                 diagnostics.update(landmarks=[point[:] for point in pts],
-                                   handedness=handed)
-            if handed == "Left":
-                for point in pts:
-                    point[0] = -point[0]
-            # Preserve the feature contract of the existing v2 model.
-            return normalize_landmarks(pts) + compute_palm_features(pts)
+                                   handedness=handed,
+                                   imageWidth=int(arr.shape[1]), imageHeight=int(arr.shape[0]))
+            # The loaded model decides the schema, so the existing v2 model is unaffected.
+            return build_features(pts, handed, arr.shape[1], arr.shape[0],
+                                  getattr(self, "feature_schema", LEGACY_FEATURE_SCHEMA))
         finally:
             if owned:
                 tracker.close()

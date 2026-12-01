@@ -7,7 +7,8 @@ type Dict = Record<string, { id: string; en: string }>
 // UI chrome strings. Word/content data still comes from the API in both languages.
 const DICT: Dict = {
   // Nav
-  'nav.tag': { id: 'Belajar Bahasa Inggris melalui ASL', en: 'Learn English through ASL' },
+  'nav.hook': { id: '“Sign It, Spell It, Learn It”', en: '“Sign It, Spell It, Learn It”' },
+  'nav.tag': { id: 'Fun English through Indonesian Sign Language (BISINDO)', en: 'Fun English through Indonesian Sign Language (BISINDO)' },
   'nav.home': { id: 'Beranda', en: 'Home' },
   'nav.cards': { id: 'Kartu Kata', en: 'Word Cards' },
   'nav.camera': { id: 'Kamera', en: 'Camera' },
@@ -21,8 +22,8 @@ const DICT: Dict = {
   'auth.signin': { id: 'Masuk', en: 'Sign In' },
   'auth.register': { id: 'Buat Akun', en: 'Create Account' },
   'auth.subtitle': {
-    id: 'Belajar Bahasa Inggris melalui American Sign Language (ASL) bersama Smart Clusive',
-    en: 'Learn English through American Sign Language (ASL) with Smart Clusive',
+    id: 'Belajar Bahasa Inggris melalui Bahasa Isyarat Indonesia (BISINDO) bersama Smart Clusive',
+    en: 'Learn English through Indonesian Sign Language (BISINDO) with Smart Clusive',
   },
   'auth.name': { id: 'Nama', en: 'Name' },
   'auth.email': { id: 'Email', en: 'Email' },
@@ -79,16 +80,48 @@ const DICT: Dict = {
   'dash.welcome': { id: 'Selamat datang', en: 'Welcome' },
   'dash.hi': { id: 'Halo, {name} 👋', en: 'Hi, {name} 👋' },
   'dash.lead': {
-    id: 'Bangun kosakata Bahasa Inggris yang bisa kamu kenali dan isyaratkan sendiri dalam American Sign Language (ASL).',
-    en: 'Build English vocabulary you can both recognize and sign yourself in American Sign Language (ASL).',
+    id: 'Bangun kosakata Bahasa Inggris yang bisa kamu kenali dan isyaratkan sendiri dalam Bahasa Isyarat Indonesia (BISINDO).',
+    en: 'Build English vocabulary you can both recognize and sign yourself in Indonesian Sign Language (BISINDO).',
   },
   'dash.viewDeck': { id: 'Lihat Koleksi', en: 'View Deck' },
   'dash.statLearned': { id: 'Kata Dipelajari', en: 'Words Learned' },
   'dash.statLearnedDesc': { id: 'di koleksimu', en: 'in your deck' },
   'dash.statMastered': { id: 'Dikuasai', en: 'Mastered' },
   'dash.statMasteredDesc': { id: 'mastery 4+', en: 'mastery 4+' },
+  'nav.signLang': { id: 'Pilih bahasa isyarat', en: 'Choose sign language' },
+  'sp.guideOne': { id: 'Letakkan tangan di sini', en: 'Keep your hand here' },
+  'sp.liveNoteAsl': { id: 'Kamera diproses di perangkatmu. J dan Z dinilai sebagai pose diam.', en: 'Camera frames stay on your device. J and Z are graded as still poses.' },
+  'sp.guide': { id: 'Letakkan kedua tangan di sini', en: 'Keep both hands here' },
+  'sp.errModel': { id: 'Model {lang} gagal dimuat. Periksa koneksi lalu coba lagi.', en: 'Could not load the {lang} model. Check your connection and retry.' },
+  'sp.dark': { id: 'Ruangan terlalu gelap. Nyalakan lampu atau hadap ke cahaya.', en: 'Too dark. Turn on a light or face a light source.' },
+  'fs.noImages': { id: 'Gambar referensi BISINDO belum tersedia.', en: 'BISINDO reference images are not available yet.' },
+  'vid.none': { id: 'Video BISINDO belum tersedia.', en: 'No BISINDO videos yet.' },
+  'cam.hintPhoto': { id: 'Izinkan kamera agar kamu bisa memotret objek.', en: 'Allow the camera so you can photograph an object.' },
+  'vid.noneHint': { id: 'Sambil menunggu, kamu bisa belajar lewat Kartu Kata.', en: 'Meanwhile, you can learn with Word Cards.' },
+  'cam.flip': { id: 'Ganti kamera', en: 'Switch camera' },
+  'cap.errDetect': { id: 'Foto gagal diproses. Periksa koneksi lalu coba lagi.', en: 'Could not process the photo. Check your connection and try again.' },
+  'cap.errSave': { id: 'Kata gagal disimpan. Coba lagi.', en: 'Could not save the word. Try again.' },
   'dash.statToQuiz': { id: 'Menuju Kuis', en: 'Until Quiz' },
-  'dash.statToQuizDesc': { id: 'kata lagi diperlukan', en: 'more words needed' },
+  'dash.statToQuizDesc': { id: 'kata lagi untuk membuka kuis', en: 'more words to unlock the quiz' },
+  'dash.statQuizOpen': { id: 'Kuis sudah terbuka', en: 'Quiz unlocked' },
+  'dash.leadShort': { id: 'Yuk lanjut belajar hari ini.', en: "Let's keep learning today." },
+  'dash.nextEyebrow': { id: 'Langkah berikutnya', en: 'Next step' },
+  'dash.nextLearnTitle': { id: 'Pelajari kata baru', en: 'Learn new words' },
+  'dash.nextLearnSub': { id: '{n} kata lagi untuk membuka kuis', en: '{n} more words to unlock the quiz' },
+  'dash.nextLearnCta': { id: 'Mulai', en: 'Start' },
+  'dash.nextReviewTitle': { id: 'Latih kata yang belum dikuasai', en: 'Practise words you have not mastered' },
+  'dash.nextReviewSub': { id: '{n} kata siap dilatih lewat kuis', en: '{n} words ready to practise in a quiz' },
+  'dash.nextReviewCta': { id: 'Latihan', en: 'Practise' },
+  'dash.nextMoreTitle': { id: 'Semua kata sudah dikuasai! 🎉', en: 'Every word mastered! 🎉' },
+  'dash.nextMoreSub': { id: '{n} kata dikuasai. Tambah kata baru?', en: '{n} words mastered. Add new ones?' },
+  'dash.streakUnit': { id: 'hari beruntun', en: 'day streak' },
+  'dash.streakHint': { id: 'Hari berturut-turut kamu mempelajari kata baru', en: 'Consecutive days you learned a new word' },
+  'dash.wordsUnit': { id: 'kata', en: 'words' },
+  'dash.masteredN': { id: '{n} dikuasai', en: '{n} mastered' },
+  'dash.recentWords': { id: 'Kata terakhirmu', en: 'Your latest words' },
+  'dash.seeAll': { id: 'Lihat semua', en: 'See all' },
+  'dash.emptyDeck': { id: 'Belum ada kata. Mulai dari Kartu Kata di atas.', en: 'No words yet. Start with Word Cards above.' },
+  'dash.moreActivities': { id: 'Aktivitas lain', en: 'More activities' },
   'dash.features': { id: 'Fitur', en: 'Features' },
   'dash.errDeck': { id: 'Gagal memuat koleksi.', en: 'Failed to load deck.' },
   'feat.cards.title': { id: 'Kartu Kata', en: 'Word Cards' },
@@ -98,7 +131,7 @@ const DICT: Dict = {
   'feat.quiz.title': { id: 'Kuis', en: 'Quiz' },
   'feat.quiz.desc': { id: 'Uji kata, huruf, dan angka.', en: 'Test words, letters and numbers.' },
   'feat.videos.title': { id: 'Video', en: 'Videos' },
-  'feat.videos.desc': { id: 'Pelajaran alfabet, angka, & kata ASL.', en: 'ASL alphabet, number & word lessons.' },
+  'feat.videos.desc': { id: 'Pelajaran BISINDO.', en: 'BISINDO lessons.' },
 
   // Deck
   'deck.eyebrow': { id: 'Koleksi', en: 'Deck' },
@@ -115,7 +148,7 @@ const DICT: Dict = {
   },
 
   // Cards (Feature 1)
-  'cards.eyebrow': { id: 'Fitur 1 · Kartu Kata', en: 'Feature 1 · Word Cards' },
+  'cards.eyebrow': { id: 'Kartu Kata', en: 'Word Cards' },
   'cards.title': { id: 'Tebak & Isyaratkan', en: 'Guess & Sign' },
   'cards.prompt': { id: 'Apa arti kata Indonesia ini?', en: 'What does this Indonesian word mean?' },
   'cards.indonesianLabel': { id: 'Bahasa Indonesia', en: 'Indonesian' },
@@ -130,7 +163,7 @@ const DICT: Dict = {
   'cards.errLoad': { id: 'Gagal memuat kartu.', en: 'Failed to load card.' },
 
   // Capture (Feature 2)
-  'cap.eyebrow': { id: 'Fitur 2 · Kamera', en: 'Feature 2 · Camera' },
+  'cap.eyebrow': { id: 'Kamera', en: 'Camera' },
   'cap.title': { id: 'Foto & Pelajari Objek', en: 'Photograph & Learn Objects' },
   'cap.take': { id: '📸 Ambil Foto', en: '📸 Take Photo' },
   'cap.detecting': { id: 'Mendeteksi objek…', en: 'Detecting object…' },
@@ -143,7 +176,7 @@ const DICT: Dict = {
   'cap.another': { id: 'Foto Objek Lain', en: 'Photograph Another' },
 
   // Quiz (Feature 3)
-  'quiz.eyebrow': { id: 'Fitur 3 · Kuis', en: 'Feature 3 · Quiz' },
+  'quiz.eyebrow': { id: 'Kuis', en: 'Quiz' },
   'quiz.choose': { id: 'Pilih Mode Kuis', en: 'Choose a Quiz Mode' },
   'quiz.lead': { id: 'Kuis diambil dari kata yang sudah kamu kuasai.', en: 'Quizzes are drawn from words you have learned.' },
   'quiz.running': { id: 'Kuis Berlangsung', en: 'Quiz in Progress' },
@@ -194,7 +227,7 @@ const DICT: Dict = {
     id: 'Tombol di atas menggantikan pengenalan kamera nyata (mock SignService).',
     en: 'The buttons above stand in for real camera recognition (mock SignService).',
   },
-  'sp.errGeneric': { id: 'Gagal mengirim frame. Coba lagi.', en: 'Failed to send frame. Try again.' },
+  'sp.errGeneric': { id: 'Gagal membaca kamera. Coba lagi.', en: 'Failed to send frame. Try again.' },
   'sp.startPrompt': {
     id: 'Klik mulai, lalu tunjukkan tanganmu di depan kamera.',
     en: 'Click start, then show your hand in front of the camera.',
@@ -202,12 +235,12 @@ const DICT: Dict = {
   'sp.startBtn': { id: 'Mulai Isyaratkan', en: 'Start Signing' },
   'sp.stopBtn': { id: 'Berhenti', en: 'Stop' },
   'sp.liveNote': {
-    id: 'Frame kamera dikirim ke backend untuk dikenali model ASL.',
-    en: 'Camera frames are sent to the backend ASL model for recognition.',
+    id: 'Kamera diproses di perangkatmu, tidak dikirim ke server. Model mengenali huruf A–Z.',
+    en: 'Camera frames stay on your device. The model recognizes letters A–Z.',
   },
 
   // Fingerspell reference
-  'fs.ref': { id: 'Referensi jari untuk {word} (ASL)', en: 'Fingerspelling reference for {word} (ASL)' },
+  'fs.ref': { id: 'Referensi jari untuk {word} ({lang})', en: 'Fingerspelling reference for {word} ({lang})' },
   'fs.letterN': { id: 'huruf {n}', en: 'letter {n}' },
 
   // Camera view
@@ -229,13 +262,13 @@ const DICT: Dict = {
   'cam.sampleObject': { id: 'contoh objek', en: 'sample object' },
 
   // Videos (Feature 5)
-  'vid.eyebrow': { id: 'Fitur 5 · Video', en: 'Feature 5 · Videos' },
-  'vid.title': { id: 'Pelajaran Video ASL', en: 'ASL Video Lessons' },
+  'vid.eyebrow': { id: 'Video', en: 'Videos' },
+  'vid.title': { id: 'Pelajaran Video {lang}', en: '{lang} Video Lessons' },
   'vid.lead': {
     id: 'Tonton sampai selesai untuk membuka kuis. Teks berbahasa Indonesia bisa dinyalakan/dimatikan.',
     en: 'Watch to the end to unlock the quiz. Indonesian captions can be toggled on/off.',
   },
-  'vid.quizEyebrow': { id: 'Fitur 5 · Kuis Video', en: 'Feature 5 · Video Quiz' },
+  'vid.quizEyebrow': { id: 'Kuis Video', en: 'Video Quiz' },
   'vid.quizLetters': { id: 'Kuis Huruf', en: 'Letter Quiz' },
   'vid.quizNumbers': { id: 'Kuis Angka', en: 'Number Quiz' },
   'vid.quizWords': { id: 'Kuis Kata', en: 'Word Quiz' },
@@ -250,7 +283,7 @@ const DICT: Dict = {
   'vid.words': { id: 'Kata', en: 'Words' },
 
   // Translate (Feature 4)
-  'tr.eyebrow': { id: 'Fitur 4 · Terjemahan', en: 'Feature 4 · Translation' },
+  'tr.eyebrow': { id: 'Terjemahan', en: 'Translation' },
   'tr.title': { id: 'Terjemahan Isyarat', en: 'Sign Translation' },
   'tr.review': { id: 'Dalam Peninjauan', en: 'Under Review' },
   'tr.reviewDesc': {
@@ -259,21 +292,21 @@ const DICT: Dict = {
   },
 
   // Footer
-  'footer.copy': { id: '© 2026 Smart Clusive · Belajar Bahasa Inggris melalui ASL', en: '© 2026 Smart Clusive · Learn English through ASL' },
+  'footer.copy': { id: '© 2026 Smart Clusive · Fun English through Indonesian Sign Language (BISINDO)', en: '© 2026 Smart Clusive · Fun English through Indonesian Sign Language (BISINDO)' },
   'footer.tag': { id: 'Membuka akses ke dunia Tuli 🤟', en: 'Opening access to the Deaf world 🤟' },
 
   // Landing (public, pre-login)
   'land.badge': { id: '✋ Belajar sambil bermain', en: '✋ Learn while you play' },
-  'land.title1': { id: 'Belajar Bahasa Inggris', en: 'Learn English' },
-  'land.title2': { id: 'lewat American Sign Language', en: 'through American Sign Language' },
+  'land.title1': { id: 'Fun English', en: 'Fun English' },
+  'land.title2': { id: 'through Indonesian Sign Language (BISINDO)', en: 'through Indonesian Sign Language (BISINDO)' },
   'land.lead': {
     id: 'Kenali kata, isyaratkan sendiri di depan kamera, dan kumpulkan kata baru — seru seperti bermain game.',
     en: 'Recognize words, sign them yourself on camera, and collect new words — as fun as playing a game.',
   },
   'land.learner': { id: 'Aku Pelajar', en: "I'm a Learner" },
   'land.haveAccount': { id: 'Sudah punya akun? Masuk', en: 'Already have an account? Sign in' },
-  'land.chip1': { id: '🔤 Alfabet ASL', en: '🔤 ASL Alphabet' },
-  'land.chip2': { id: '🔢 Angka ASL', en: '🔢 ASL Numbers' },
+  'land.chip1': { id: '🔤 Alfabet BISINDO', en: '🔤 BISINDO Alphabet' },
+  'land.chip2': { id: '🃏 Kartu Kata', en: '🃏 Word Cards' },
   'land.chip3': { id: '🎯 Kuis seru', en: '🎯 Fun quizzes' },
   'land.chip4': { id: '📷 Belajar dari kamera', en: '📷 Learn from camera' },
   'land.signHi': { id: 'Halo!', en: 'Hi!' },
@@ -290,7 +323,7 @@ const DICT: Dict = {
   'dash.warmupMeta': { id: 'Kenali kata pertamamu', en: 'Recognize your first words' },
   'dash.nodeCardsMeta': { id: 'Tebak & isyaratkan kata', en: 'Guess & sign words' },
   'dash.nodeCaptureMeta': { id: 'Foto objek nyata', en: 'Photograph real objects' },
-  'dash.nodeVideoMeta': { id: 'Tonton pelajaran ASL', en: 'Watch ASL lessons' },
+  'dash.nodeVideoMeta': { id: 'Tonton pelajaran BISINDO', en: 'Watch BISINDO lessons' },
   'dash.nodeQuizMeta': { id: 'Uji kemampuanmu', en: 'Test your skills' },
   'dash.locked': { id: 'Terkunci', en: 'Locked' },
   'dash.done': { id: 'Selesai', en: 'Done' },

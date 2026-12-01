@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { QuizItem, QuizMode } from '../api/types'
 import { useI18n } from '../store/i18n'
+import { useSignLang } from '../store/signLang'
 import { Alert } from '../components/StateViews'
 import { QuizRunner } from '../components/QuizRunner'
 
@@ -15,6 +16,10 @@ const MODES: { mode: QuizMode; icon: string; titleKey: string; descKey: string }
 export function Quiz() {
   const { t } = useI18n()
   const [quiz, setQuiz] = useState<{ quizId: string; items: QuizItem[] } | null>(null)
+  const lang = useSignLang()
+  // The BISINDO model has no digits, and a running quiz belongs to one sign language.
+  const modes = MODES.filter((m) => lang === 'asl' || m.mode !== 'sign_number')
+  useEffect(() => setQuiz(null), [lang])
   const [tooSmall, setTooSmall] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [busyMode, setBusyMode] = useState<QuizMode | null>(null)
@@ -36,7 +41,7 @@ export function Quiz() {
 
   if (quiz) {
     return (
-      <div className="page page--narrow">
+      <div className="page page--split">
         <div className="page-head">
           <div className="eyebrow">{t('quiz.eyebrow')}</div>
           <h1>{t('quiz.running')}</h1>
@@ -64,7 +69,7 @@ export function Quiz() {
       )}
 
       <div className="grid grid--3">
-        {MODES.map((m) => (
+        {modes.map((m) => (
           <div className="card" key={m.mode}>
             <div style={{ fontSize: 34 }}>{m.icon}</div>
             <div className="card__title mt" style={{ marginTop: 10 }}>{t(m.titleKey)}</div>

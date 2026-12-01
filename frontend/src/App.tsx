@@ -16,7 +16,6 @@ import { Translate } from './pages/Translate'
 import { DEMO_MODE } from './config'
 
 const BisindoTest = lazy(() => import('./pages/BisindoTest'))
-const RecognitionTest = lazy(() => import('./pages/RecognitionTest'))
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n()
@@ -58,7 +57,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/learn/cards" element={guard(<Cards />)} />
             <Route path="/learn/capture" element={guard(<Capture />)} />
-            <Route path="/test" element={guard(<Suspense fallback={<p>Loading test page…</p>}><RecognitionTest /></Suspense>)} />
+            <Route path="/test" element={guard(<Suspense fallback={<p>Loading BISINDO test…</p>}><BisindoTest /></Suspense>)} />
             <Route path="/v2/test" element={guard(<Suspense fallback={<p>Loading BISINDO test…</p>}><BisindoTest /></Suspense>)} />
             <Route path="/quiz" element={guard(<Quiz />)} />
             <Route path="/videos" element={guard(<Videos />)} />

@@ -1,0 +1,54 @@
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
+const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+const DARK_LUMA = 70
+
+export type Point = { x: number; y: number; z: number }
+export interface HandFrame { hands: Point[][]; handed: string[]; luma: number }
+type Result = { landmarks?: Point[][]; handedness?: { categoryName: string }[][]; handednesses?: { categoryName: string }[][] }
+type Landmarker = { detectForVideo(image: CanvasImageSource, timestamp: number): Result }
+
+const cache = new Map<number, Promise<Landmarker>>()
+
+function load(numHands: number) {
+  let found = cache.get(numHands)
+  if (!found) {
+    found = (async () => {
+      const { FilesetResolver, HandLandmarker } = await import(/* @vite-ignore */ `${MP}/vision_bundle.mjs`)
+      const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`)
+      const options = (delegate: 'GPU' | 'CPU') => ({
+        baseOptions: { modelAssetPath: HAND_MODEL, delegate }, runningMode: 'VIDEO', numHands,
+        minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+      })
+      return HandLandmarker.createFromOptions(files, options('GPU'))
+        .catch(() => HandLandmarker.createFromOptions(files, options('CPU'))) as Promise<Landmarker>
+    })().catch(error => { cache.delete(numHands); throw error })
+    cache.set(numHands, found)
+  }
+  return found
+}
+
+/** Finds hand landmarks, brightening dim frames first. Coordinates are unmirrored, 0..1. */
+export async function createHandFinder(numHands: number) {
+  const landmarker = await load(numHands)
+  const work = document.createElement('canvas')
+  const probe = document.createElement('canvas')
+  probe.width = 32
+  probe.height = 24
+  return (image: HTMLImageElement): HandFrame => {
+    const pctx = probe.getContext('2d', { willReadFrequently: true })!
+    pctx.drawImage(image, 0, 0, 32, 24)
+    const d = pctx.getImageData(0, 0, 32, 24).data
+    let luma = 0
+    for (let i = 0; i < d.length; i += 4) luma += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
+    luma /= d.length / 4
+    work.width = image.naturalWidth
+    work.height = image.naturalHeight
+    const ctx = work.getContext('2d')!
+    const gain = luma < DARK_LUMA ? Math.min(2.6, 110 / Math.max(luma, 8)) : 1
+    ctx.filter = gain > 1 ? `brightness(${gain.toFixed(2)}) contrast(1.1)` : 'none'
+    ctx.drawImage(image, 0, 0)
+    const result = landmarker.detectForVideo(work, performance.now())
+    const sides = result.handedness ?? result.handednesses ?? []
+    return { hands: result.landmarks ?? [], handed: sides.map(s => s[0]?.categoryName ?? 'Right'), luma }
+  }
+}

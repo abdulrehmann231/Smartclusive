@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import type { DetectResult } from '../api/types'
 import { useI18n } from '../store/i18n'
+import { DEMO_MODE } from '../config'
 import { Alert } from '../components/StateViews'
 import { CameraView } from '../components/CameraView'
 import { FingerspellReference } from '../components/FingerspellReference'
@@ -16,12 +17,15 @@ export function Capture() {
   const [photo, setPhoto] = useState<string | null>(null)
   const [result, setResult] = useState<DetectResult | null>(null)
   const [deckMsg, setDeckMsg] = useState('')
+  const [ready, setReady] = useState(false)
+  const [error, setError] = useState('')
 
   function reset() {
     setStep('camera')
     setPhoto(null)
     setResult(null)
     setDeckMsg('')
+    setError('')
   }
 
   function takePhoto() {
@@ -34,6 +38,7 @@ export function Capture() {
   }
 
   async function onCaptured(dataUrl: string) {
+    setError('')
     setPhoto(dataUrl)
     setStep('detecting')
     try {
@@ -42,24 +47,30 @@ export function Capture() {
       setResult(res)
       setStep(res.detected ? 'detected' : 'notfound')
     } catch {
-      setStep('notfound')
+      setError(t('cap.errDetect'))
+      setStep('camera')
     }
   }
 
   async function onSigned() {
     if (!result?.detected) return
-    const res = await api.addToDeck({
-      indonesian: result.indonesian!,
-      english: result.english!,
-      image: photo ?? '',
-    })
-    const displayWord = `${result.indonesian!} (${result.english!})`
-    setDeckMsg(res.duplicate ? t('cards.duplicate') : t('cards.addedDeck', { word: displayWord }))
-    setStep('done')
+    setError('')
+    try {
+      const res = await api.addToDeck({
+        indonesian: result.indonesian!,
+        english: result.english!,
+        image: photo ?? '',
+      })
+      const displayWord = `${result.indonesian!} (${result.english!})`
+      setDeckMsg(res.duplicate ? t('cards.duplicate') : t('cards.addedDeck', { word: displayWord }))
+      setStep('done')
+    } catch {
+      setError(t('cap.errSave'))
+    }
   }
 
   return (
-    <div className="page page--narrow">
+    <div className={'page ' + (step === 'sign' ? 'page--split' : 'page--mid')}>
       <div className="page-head">
         <div className="eyebrow">{t('cap.eyebrow')}</div>
         <h1>{t('cap.title')}</h1>
@@ -68,12 +79,14 @@ export function Capture() {
       <div className="card card--pad-lg">
         {(step === 'camera' || step === 'detecting') && (
           <>
-            <CameraView active onCapture={onCaptured} captureSignal={captureSignal} />
+            <CameraView active facing="environment" canFlip={step === 'camera'} onReadyChange={setReady}
+              onCapture={onCaptured} onCaptureError={() => setError(t('cam.hintPhoto'))} captureSignal={captureSignal} />
+            {error && <Alert kind="error">{error}</Alert>}
             <div className="center mt">
               {step === 'detecting' ? (
                 <Alert kind="info">{t('cap.detecting')}</Alert>
               ) : (
-                <button className="btn btn--accent" onClick={takePhoto}>{t('cap.take')}</button>
+                <button className="btn btn--accent" onClick={takePhoto} disabled={!ready && !DEMO_MODE}>{t('cap.take')}</button>
               )}
             </div>
           </>
@@ -92,7 +105,7 @@ export function Capture() {
 
         {step === 'detected' && result?.detected && (
           <>
-            <div className="camera" style={{ marginBottom: 12 }}>
+            <div className="camera camera--photo" style={{ marginBottom: 12 }}>
               {photo && <img src={photo} alt="objek" />}
               {result.box && (
                 <div
@@ -127,8 +140,14 @@ export function Capture() {
         )}
 
         {step === 'sign' && result?.fingerspelling && (
-          <div className="stack">
+          <div className="fs-split">
             <FingerspellReference fs={result.fingerspelling} />
+            {error && (
+              <div className="alert alert--error">
+                <span>{error}</span>
+                <button className="btn btn--ghost" onClick={onSigned}>{t('common.retry')}</button>
+              </div>
+            )}
             <SignPad target={result.fingerspelling.word} kind="word" onComplete={onSigned} onCancel={reset} />
           </div>
         )}
