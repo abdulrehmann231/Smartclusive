@@ -198,6 +198,38 @@ def test_reset_email_content():
     assert "042917" in msg["Subject"] and "042917" in msg.get_content()
 
 
+def test_reset_email_is_sent_with_gmail_login(monkeypatch):
+    import threading
+    from smartclusive import config, mailer
+
+    calls, done = [], threading.Event()
+
+    class FakeSMTP:
+        def __init__(self, host, port, context=None, timeout=None):
+            calls.append(("connect", host, port))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            done.set()
+
+        def login(self, user, password):
+            calls.append(("login", user, password))
+
+        def send_message(self, msg):
+            calls.append(("send", msg["To"]))
+
+    monkeypatch.setattr(config.Config, "MAIL_USER", "app@gmail.com")
+    monkeypatch.setattr(config.Config, "MAIL_APP_PASSWORD", "abcdabcdabcdabcd")
+    monkeypatch.setattr(mailer.smtplib, "SMTP_SSL", FakeSMTP)
+    mailer.send_reset_code("kid@example.com", "Kid", "123456", 15)
+    assert done.wait(5)
+    assert calls == [("connect", "smtp.gmail.com", 465),
+                     ("login", "app@gmail.com", "abcdabcdabcdabcd"),
+                     ("send", "kid@example.com")]
+
+
 def test_me_requires_auth(client):
     assert client.get("/api/auth/me").status_code == 401
     token = _auth(client)
@@ -400,34 +432,3 @@ def test_diagnostic_routes_are_authenticated_and_isolated(client, monkeypatch):
     assert client.post('/api/sign/test/stop', json={'sessionId': sid}, headers=headers).status_code == 200
     assert manager.sessions == {}
 
-
-def test_reset_email_is_sent_with_gmail_login(monkeypatch):
-    import threading
-    from smartclusive import config, mailer
-
-    calls, done = [], threading.Event()
-
-    class FakeSMTP:
-        def __init__(self, host, port, context=None, timeout=None):
-            calls.append(("connect", host, port))
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            done.set()
-
-        def login(self, user, password):
-            calls.append(("login", user, password))
-
-        def send_message(self, msg):
-            calls.append(("send", msg["To"]))
-
-    monkeypatch.setattr(config.Config, "MAIL_USER", "app@gmail.com")
-    monkeypatch.setattr(config.Config, "MAIL_APP_PASSWORD", "abcdabcdabcdabcd")
-    monkeypatch.setattr(mailer.smtplib, "SMTP_SSL", FakeSMTP)
-    mailer.send_reset_code("kid@example.com", "Kid", "123456", 15)
-    assert done.wait(5)
-    assert calls == [("connect", "smtp.gmail.com", 465),
-                     ("login", "app@gmail.com", "abcdabcdabcdabcd"),
-                     ("send", "kid@example.com")]
