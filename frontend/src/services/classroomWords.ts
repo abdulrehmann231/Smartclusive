@@ -4,19 +4,19 @@ import type { DetectResult, Fingerspelling } from '../api/types'
 export const CLASSROOM_WORDS: { english: string; indonesian: string; emoji: string }[] = [
   { english: 'pen', indonesian: 'pulpen', emoji: '🖊️' },
   { english: 'pencil', indonesian: 'pensil', emoji: '✏️' },
-  { english: 'eraser', indonesian: 'penghapus', emoji: '🧽' },
+  { english: 'eraser', indonesian: 'penghapus', emoji: '' },
   { english: 'ruler', indonesian: 'penggaris', emoji: '📏' },
   { english: 'book', indonesian: 'buku', emoji: '📘' },
   { english: 'paper', indonesian: 'kertas', emoji: '📄' },
   { english: 'scissors', indonesian: 'gunting', emoji: '✂️' },
   { english: 'bag', indonesian: 'tas', emoji: '🎒' },
-  { english: 'desk', indonesian: 'meja', emoji: '🪑' },
-  { english: 'chair', indonesian: 'kursi', emoji: '💺' },
+  { english: 'desk', indonesian: 'meja', emoji: '' },
+  { english: 'chair', indonesian: 'kursi', emoji: '🪑' },
   { english: 'door', indonesian: 'pintu', emoji: '🚪' },
   { english: 'window', indonesian: 'jendela', emoji: '🪟' },
   { english: 'clock', indonesian: 'jam', emoji: '⏰' },
   { english: 'lamp', indonesian: 'lampu', emoji: '💡' },
-  { english: 'bottle', indonesian: 'botol', emoji: '🍼' },
+  { english: 'bottle', indonesian: 'botol', emoji: '' },
   { english: 'cup', indonesian: 'cangkir', emoji: '☕' },
   { english: 'plate', indonesian: 'piring', emoji: '🍽️' },
   { english: 'spoon', indonesian: 'sendok', emoji: '🥄' },
@@ -38,6 +38,12 @@ const spell = (english: string): Fingerspelling => {
 export function chosenWord(english: string): DetectResult {
   const word = CLASSROOM_WORDS.find(w => w.english === english)!
   return { detected: true, english: word.english, indonesian: word.indonesian, source: 'dictionary', fingerspelling: spell(word.english) }
+}
+
+/** Matches the Indonesian or English word. */
+export function searchWords(query: string) {
+  const q = query.trim().toLowerCase()
+  return CLASSROOM_WORDS.filter(w => w.indonesian.includes(q) || w.english.includes(q))
 }
 
 /** Hides "person" and tidies translations such as "(Orang)". */

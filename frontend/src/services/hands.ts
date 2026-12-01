@@ -1,5 +1,15 @@
-const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
-const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+// MediaPipe (Apache-2.0) is served from this site, so no third-party host is contacted.
+const DIST = {
+  simd: {
+    wasmLoaderPath: new URL('../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.js', import.meta.url).href,
+    wasmBinaryPath: new URL('../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm', import.meta.url).href,
+  },
+  basic: {
+    wasmLoaderPath: new URL('../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.js', import.meta.url).href,
+    wasmBinaryPath: new URL('../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.wasm', import.meta.url).href,
+  },
+}
+const HAND_MODEL = `${import.meta.env.BASE_URL}models/hands/hand_landmarker.task`
 const DARK_LUMA = 70
 // Landmarkers are shared between sessions and need strictly increasing timestamps.
 let lastTime = 0
@@ -15,10 +25,10 @@ function load(numHands: number) {
   let found = cache.get(numHands)
   if (!found) {
     found = (async () => {
-      const { FilesetResolver, HandLandmarker } = await import(/* @vite-ignore */ `${MP}/vision_bundle.mjs`)
-      const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`)
+      const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision')
+      const files = (await FilesetResolver.isSimdSupported()) ? DIST.simd : DIST.basic
       const options = (delegate: 'GPU' | 'CPU') => ({
-        baseOptions: { modelAssetPath: HAND_MODEL, delegate }, runningMode: 'VIDEO', numHands,
+        baseOptions: { modelAssetPath: HAND_MODEL, delegate }, runningMode: 'VIDEO' as const, numHands,
         minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4,
       })
       return HandLandmarker.createFromOptions(files, options('GPU'))

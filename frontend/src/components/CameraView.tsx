@@ -35,11 +35,12 @@ interface Props {
   handsFrame?: [number, number]
   handsOk?: boolean
   onReadyChange?: (ready: boolean) => void
+  onLuma?: (luma: number) => void
 }
 
 // Live camera with explicit permission gating + graceful fallbacks
 // (fingerspelling-recognition spec: no capture until consent).
-export function CameraView({ active = true, box, boxLabel, onCapture, captureSignal, overlay, signing = false, onCaptureError, facing: initialFacing = 'user', canFlip = false, square = false, onReadyChange, hands, handsFrame = [4, 3], handsOk = false }: Props) {
+export function CameraView({ active = true, box, boxLabel, onCapture, captureSignal, overlay, signing = false, onCaptureError, facing: initialFacing = 'user', canFlip = false, square = false, onReadyChange, onLuma, hands, handsFrame = [4, 3], handsOk = false }: Props) {
   const { t } = useI18n()
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -89,6 +90,28 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
       setPerm(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'unavailable')
     }
   }
+
+  // Average brightness of the live preview, so the page can warn before a photo is taken.
+  const lumaRef = useRef(onLuma)
+  lumaRef.current = onLuma
+  const wantsLuma = !!onLuma
+  useEffect(() => {
+    if (!wantsLuma || !live || perm !== 'granted') return
+    const probe = document.createElement('canvas')
+    probe.width = 32
+    probe.height = 24
+    const ctx = probe.getContext('2d', { willReadFrequently: true })
+    const timer = window.setInterval(() => {
+      const v = videoRef.current
+      if (!ctx || !v?.videoWidth) return
+      ctx.drawImage(v, 0, 0, 32, 24)
+      const d = ctx.getImageData(0, 0, 32, 24).data
+      let sum = 0
+      for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
+      lumaRef.current?.(sum / (d.length / 4))
+    }, 700)
+    return () => window.clearInterval(timer)
+  }, [wantsLuma, live, perm])
 
   function flip() {
     void requestCamera(facing === 'user' ? 'environment' : 'user')

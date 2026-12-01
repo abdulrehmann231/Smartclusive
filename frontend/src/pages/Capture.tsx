@@ -3,7 +3,8 @@ import { api } from '../api/client'
 import type { DetectResult } from '../api/types'
 import { useI18n } from '../store/i18n'
 import { DEMO_MODE } from '../config'
-import { CLASSROOM_WORDS, chosenWord, tidyDetection } from '../services/classroomWords'
+import { ObjectPicker } from '../components/ObjectPicker'
+import { chosenWord, tidyDetection } from '../services/classroomWords'
 import { Alert } from '../components/StateViews'
 import { CameraView } from '../components/CameraView'
 import { FingerspellReference } from '../components/FingerspellReference'
@@ -21,6 +22,7 @@ export function Capture() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const [picking, setPicking] = useState(false)
+  const [luma, setLuma] = useState<number | null>(null)
 
   function reset() {
     setStep('camera')
@@ -61,19 +63,6 @@ export function Capture() {
     setStep('detected')
   }
 
-  const picker = (
-    <div className="pick">
-      <div className="card__title">{t('cap.pickTitle')}</div>
-      <div className="pick__grid">
-        {CLASSROOM_WORDS.map((w) => (
-          <button type="button" key={w.english} className="pick__item" onClick={() => choose(w.english)}>
-            <span aria-hidden="true">{w.emoji}</span>{w.indonesian}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-
   async function onSigned() {
     if (!result?.detected) return
     setError('')
@@ -92,7 +81,7 @@ export function Capture() {
   }
 
   return (
-    <div className={'page ' + (step === 'sign' ? 'page--split' : 'page--mid')}>
+    <div className={'page ' + (step === 'sign' ? 'page--split' : 'page--mid' + (step === 'notfound' || picking ? ' page--pick' : ''))}>
       <div className="page-head">
         <div className="eyebrow">{t('cap.eyebrow')}</div>
         <h1>{t('cap.title')}</h1>
@@ -101,9 +90,12 @@ export function Capture() {
       <div className="card card--pad-lg">
         {(step === 'camera' || step === 'detecting') && (
           <>
-            <CameraView active facing="environment" canFlip={step === 'camera'} onReadyChange={setReady}
+            <CameraView active facing="environment" canFlip={step === 'camera'} onReadyChange={setReady} onLuma={setLuma}
               onCapture={onCaptured} onCaptureError={() => setError(t('cam.hintPhoto'))} captureSignal={captureSignal} />
             {error && <Alert kind="error">{error}</Alert>}
+            {step === 'camera' && ready && luma !== null && luma < 60 && (
+              <div className="alert signpad__dark cap-dark" role="status">💡 {t('cap.dark')}</div>
+            )}
             <div className="center mt">
               {step === 'detecting' ? (
                 <Alert kind="info">{t('cap.detecting')}</Alert>
@@ -115,19 +107,20 @@ export function Capture() {
         )}
 
         {step === 'notfound' && (
-          <div className="center">
-            {photo && <img className="thumb" src={photo} alt="foto" style={{ aspectRatio: '4/3' }} />}
-            <Alert kind="error">{t('cap.notFound')}</Alert>
-            <p className="muted" style={{ maxWidth: 320, margin: '12px auto 20px' }}>
-              {t('cap.notClassifiedHint')}
-            </p>
-            <button className="btn btn--ghost" onClick={reset}>{t('cap.retake')}</button>
-            {picker}
+          <div className="cap-split">
+            <div className="center">
+              {photo && <img className="thumb" src={photo} alt="" />}
+              <Alert kind="info">{t('cap.notFound')}</Alert>
+              <p className="muted">{t('cap.notClassifiedHint')}</p>
+              <button className="btn btn--ghost" onClick={reset}>{t('cap.retake')}</button>
+            </div>
+            <ObjectPicker onPick={choose} />
           </div>
         )}
 
         {step === 'detected' && result?.detected && (
-          <>
+          <div className={picking ? 'cap-split' : undefined}>
+          <div>
             <div className="camera camera--photo">
               {photo && <img src={photo} alt="objek" />}
               {result.box && (
@@ -160,8 +153,9 @@ export function Capture() {
               <button className="btn btn--ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>{t('cap.notThis')}</button>
               <button className="btn btn--ghost" onClick={reset}>{t('cap.retake')}</button>
             </div>
-            {picking && picker}
-          </>
+          </div>
+          {picking && <ObjectPicker onPick={choose} />}
+          </div>
         )}
 
         {step === 'sign' && result?.fingerspelling && (
