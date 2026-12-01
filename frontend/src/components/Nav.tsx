@@ -71,11 +71,14 @@ export function Nav() {
                 <span className="pill nav__demo">Demo</span>
               ) : (
                 <button
-                  className="btn btn--ghost btn--sm"
+                  className="btn btn--ghost btn--sm nav__logout"
                   style={{ color: '#fff', borderColor: 'rgba(255,255,255,.5)' }}
                   onClick={onLogout}
+                  aria-label={t('nav.signout')}
+                  title={t('nav.signout')}
                 >
-                  {t('nav.signout')}
+                  <span className="nav__logout-icon" aria-hidden="true">⏻</span>
+                  <span className="nav__logout-text">{t('nav.signout')}</span>
                 </button>
               )}
             </>

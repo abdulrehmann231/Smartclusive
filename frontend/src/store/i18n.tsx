@@ -173,6 +173,10 @@ const DICT: Dict = {
   // Cards (Feature 1)
   'cards.eyebrow': { id: 'Kartu Kata', en: 'Word Cards' },
   'cards.title': { id: 'Tebak & Isyaratkan', en: 'Guess & Sign' },
+  'cards.step1': { id: 'Tebak', en: 'Guess' },
+  'cards.step2': { id: 'Isyaratkan', en: 'Sign' },
+  'cards.step3': { id: 'Selesai', en: 'Done' },
+  'quiz.leadLang': { id: 'Jawab dengan isyarat {lang}. Soal diambil dari kata di koleksimu.', en: 'Answer with {lang} signs. Questions come from your deck.' },
   'cards.prompt': { id: 'Apa arti kata Indonesia ini?', en: 'What does this Indonesian word mean?' },
   'cards.indonesianLabel': { id: 'Bahasa Indonesia', en: 'Indonesian' },
   'cards.englishOptions': { id: 'Pilih arti dalam Bahasa Inggris:', en: 'Choose the English meaning:' },

@@ -9,6 +9,7 @@ import { Loading, ErrorState, Alert } from '../components/StateViews'
 import { FingerspellReference } from '../components/FingerspellReference'
 import { SignPad } from '../components/SignPad'
 import { Confetti } from '../components/Confetti'
+import { Steps } from '../components/Steps'
 
 type Step = 'guess' | 'fingerspell' | 'done'
 
@@ -72,7 +73,6 @@ export function Cards() {
   return (
     <div className={'page ' + (step === 'fingerspell' ? 'page--split' : 'page--mid')}>
       <div className="page-head">
-        <div className="eyebrow">{t('cards.eyebrow')}</div>
         <h1>{t('cards.title')}</h1>
       </div>
 
@@ -82,18 +82,17 @@ export function Cards() {
         <div className="card"><Loading /></div>
       ) : (
         <div className="card card--pad-lg">
-          <div className="center sign-hide">
+          <Steps labels={[t('cards.step1'), t('cards.step2'), t('cards.step3')]} current={step === 'guess' ? 0 : step === 'fingerspell' ? 1 : 2} />
+          <div className="center sign-hide word-ask">
             <div className="card__sub">{t('cards.prompt')}</div>
-            <span className="pill">{t('cards.indonesianLabel')}</span>
-            <h2 style={{ fontSize: 34, textTransform: 'capitalize', margin: '6px 0 18px' }}>{card.indonesian}</h2>
+            <h2>{card.indonesian}</h2>
           </div>
 
           {step === 'guess' && (
             <>
               {wrongIds.size > 0 && <Alert kind="info">{t('cards.tryAgain')}</Alert>}
-              <div className="card__sub" style={{ marginBottom: 10 }}>{t('cards.englishOptions')}</div>
               <div className="options">
-                {card.options.map((o) => {
+                {card.options.map((o, i) => {
                   const img = revealed[o.id]
                   const isWrong = wrongIds.has(o.id)
                   const isCorrect = correctId === o.id
@@ -116,7 +115,10 @@ export function Cards() {
                           <span className="tile__caption">{o.english}</span>
                         </span>
                       ) : (
-                        o.english
+                        <>
+                          <span className={'tile__key tile__key--' + i} aria-hidden="true">{'ABCD'[i] ?? ''}</span>
+                          <span>{o.english}</span>
+                        </>
                       )}
                     </button>
                   )

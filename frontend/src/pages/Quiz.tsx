@@ -56,9 +56,8 @@ export function Quiz() {
   return (
     <div className="page">
       <div className="page-head">
-        <div className="eyebrow">{t('quiz.eyebrow')}</div>
         <h1>{t('quiz.choose')}</h1>
-        <p>{t('quiz.lead')}</p>
+        <p>{t('quiz.leadLang', { lang: lang.toUpperCase() })}</p>
       </div>
 
       {error && <Alert kind="error">{error}</Alert>}
@@ -68,10 +67,10 @@ export function Quiz() {
         </Alert>
       )}
 
-      <div className="grid grid--3">
+      <div className="qmodes">
         {modes.map((m) => (
-          <div className="card" key={m.mode}>
-            <div style={{ fontSize: 34 }}>{m.icon}</div>
+          <div className={'card qmode qmode--' + m.mode} key={m.mode}>
+            <div className="qmode__icon" aria-hidden="true">{m.icon}</div>
             <div className="card__title mt" style={{ marginTop: 10 }}>{t(m.titleKey)}</div>
             <div className="card__sub">{t(m.descKey)}</div>
             <button className="btn btn--primary btn--block mt" onClick={() => start(m.mode)} disabled={busyMode === m.mode}>
