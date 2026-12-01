@@ -29,7 +29,8 @@ function load(numHands: number) {
       const files = (await FilesetResolver.isSimdSupported()) ? DIST.simd : DIST.basic
       const options = (delegate: 'GPU' | 'CPU') => ({
         baseOptions: { modelAssetPath: HAND_MODEL, delegate }, runningMode: 'VIDEO' as const, numHands,
-        minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4,
+        // Touching hands score low, so two-hand tracking is more permissive.
+        minHandDetectionConfidence: numHands > 1 ? 0.3 : 0.4, minHandPresenceConfidence: numHands > 1 ? 0.3 : 0.4, minTrackingConfidence: numHands > 1 ? 0.3 : 0.4,
       })
       return HandLandmarker.createFromOptions(files, options('GPU'))
         .catch(() => HandLandmarker.createFromOptions(files, options('CPU'))) as Promise<Landmarker>

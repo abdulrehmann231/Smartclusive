@@ -10,6 +10,7 @@ export interface SignProgress {
   target: string
   feedback?: 'ready' | 'no_hand' | 'uncertain' | 'different_sign' | 'hold' | 'accepted' | 'release_hand' | 'complete' | 'model_unavailable'
   luma?: number
+  needsSecondHand?: boolean
   hands?: { x: number; y: number }[][]
   frameWidth?: number
   frameHeight?: number

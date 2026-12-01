@@ -19,34 +19,47 @@ export function loadBisindoModel() {
   return session
 }
 
-export async function classifyBisindo(model: InferenceSession, source: CanvasImageSource, ctx: CanvasRenderingContext2D, crop?: { width: number; height: number }) {
-  const { size, mean, std, threshold, margin } = metadata
+type Region = { x: number; y: number; width: number; height: number }
+
+/** Class probabilities for one region of the frame. */
+export async function bisindoProbabilities(model: InferenceSession, source: CanvasImageSource, ctx: CanvasRenderingContext2D, region?: Region, fill?: string) {
+  const { size, mean, std } = metadata
   const plane = size * size
-  if (crop) {
-    // Center square: squashing a 4:3 frame to 1:1 distorts the hands.
-    const side = Math.min(crop.width, crop.height)
-    ctx.drawImage(source, (crop.width - side) / 2, (crop.height - side) / 2, side, side, 0, 0, size, size)
-  } else ctx.drawImage(source, 0, 0, size, size)
+  if (fill) {
+    // Parts of a hand region outside the frame take the frame's own color.
+    ctx.fillStyle = fill
+    ctx.fillRect(0, 0, size, size)
+  }
+  if (region) ctx.drawImage(source, region.x, region.y, region.width, region.height, 0, 0, size, size)
+  else ctx.drawImage(source, 0, 0, size, size)
   const { data } = ctx.getImageData(0, 0, size, size)
   const input = new Float32Array(3 * plane)
-  let luma = 0
-  for (let i = 0; i < data.length; i += 4) luma += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
-  luma /= plane
   for (let c = 0; c < 3; c++) {
     for (let i = 0; i < plane; i++) {
       input[c * plane + i] = (data[4 * i + c] / 255 - mean[c]) / std[c]
     }
   }
-  const tensor = new Tensor('float32', input, [1, 3, size, size])
-  const { logits } = await model.run({ image: tensor })
+  const { logits } = await model.run({ image: new Tensor('float32', input, [1, 3, size, size]) })
   const values = Array.from(logits.data as Float32Array)
-  const ranked = values.map((_, i) => i).sort((a, b) => values[b] - values[a])
+  const best = Math.max(...values)
+  const exp = values.map(v => Math.exp(v - best))
+  const total = exp.reduce((x, y) => x + y, 0)
+  return exp.map(v => v / total)
+}
+
+export function rankBisindo(probabilities: number[], threshold = metadata.threshold, margin = metadata.margin) {
+  const ranked = probabilities.map((_, i) => i).sort((x, y) => probabilities[y] - probabilities[x])
   const [best, next] = ranked
-  const total = values.reduce((sum, value) => sum + Math.exp(value - values[best]), 0)
-  const score = 1 / total
-  const gap = score - Math.exp(values[next] - values[best]) / total
-  const candidates = ranked.slice(0, 3).map(i => ({ label: letters[i], score: Math.exp(values[i] - values[best]) / total }))
-  return { candidates, luma, letter: score >= threshold && gap >= margin ? letters[best] : null, score }
+  const score = probabilities[best]
+  return {
+    candidates: ranked.slice(0, 3).map(i => ({ label: letters[i], score: probabilities[i] })),
+    letter: score >= threshold && score - probabilities[next] >= margin ? letters[best] : null,
+    score,
+  }
+}
+
+export async function classifyBisindo(model: InferenceSession, source: CanvasImageSource, ctx: CanvasRenderingContext2D) {
+  return rankBisindo(await bisindoProbabilities(model, source, ctx))
 }
 
 export function bisindoFrameContext() {

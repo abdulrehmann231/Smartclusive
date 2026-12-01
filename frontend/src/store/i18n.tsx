@@ -89,6 +89,7 @@ const DICT: Dict = {
   'dash.statMastered': { id: 'Dikuasai', en: 'Mastered' },
   'dash.statMasteredDesc': { id: 'mastery 4+', en: 'mastery 4+' },
   'nav.signLang': { id: 'Pilih bahasa isyarat', en: 'Choose sign language' },
+  'sp.secondHand': { id: 'Huruf {x} memakai dua tangan. Tangan keduamu belum terlihat.', en: 'The letter {x} uses two hands. Your second hand is not visible yet.' },
   'sp.guideOne': { id: 'Letakkan tangan di sini', en: 'Keep your hand here' },
   'sp.liveNoteAsl': { id: 'Kamera diproses di perangkatmu. J dan Z dinilai sebagai pose diam.', en: 'Camera frames stay on your device. J and Z are graded as still poses.' },
   'sp.guide': { id: 'Letakkan kedua tangan di sini', en: 'Keep both hands here' },

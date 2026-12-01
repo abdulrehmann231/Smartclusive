@@ -127,7 +127,7 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
 
   return (
     <div className={'signpad' + (capturing ? ' is-capturing' : '')}>
-      <CameraView active signing square={lang === 'bisindo'} onCapture={handleCapture} onCaptureError={captureUnavailable} captureSignal={captureSignal}
+      <CameraView active signing onCapture={handleCapture} onCaptureError={captureUnavailable} captureSignal={captureSignal}
         hands={capturing ? progress.hands : undefined} handsFrame={[progress.frameWidth ?? 4, progress.frameHeight ?? 3]}
         handsOk={progress.feedback === 'hold' || progress.feedback === 'accepted'}
         overlay={capturing && (
@@ -157,6 +157,9 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
         </p>
       )}
 
+      {capturing && progress.needsSecondHand && (
+        <div className="alert signpad__dark">🤲 {t('sp.secondHand', { x: progress.expected ?? '' })}</div>
+      )}
       {capturing && !!progress.candidates?.length && (
         <div className="signpad__top3">
           {progress.candidates.map((c) => <span key={c.label}><b>{c.label}</b> {Math.round(c.score * 100)}%</span>)}

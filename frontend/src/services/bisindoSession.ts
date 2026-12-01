@@ -1,7 +1,8 @@
 import type { SignKind } from '../api/types'
 import type { SignProgress, SignSession } from './signService'
 import { createHandFinder, type HandFrame } from './hands'
-import { bisindoFrameContext, classifyBisindo, loadBisindoModel } from './bisindo'
+import { HandBoxMemory, ProbabilityAverage, TWO_HANDED, handsBox, squareAround } from './handRegion'
+import { bisindoFrameContext, bisindoProbabilities, loadBisindoModel, rankBisindo } from './bisindo'
 
 const STABLE_FRAMES = 3
 const HOLD_MS = 250
@@ -83,31 +84,77 @@ export class SignVerifier {
   }
 }
 
+// Two crop sizes around the hands are averaged; chosen on 156 photos at three distances.
+const MARGINS = [1.4, 1.8]
+const HAND_THRESHOLD = 0.55
+const HAND_MARGIN = 0.15
+const SMOOTH_FRAMES = 4
+
+type HandFinder = (image: HTMLImageElement) => HandFrame
+
 class BisindoSession implements SignSession {
   private stopped = false
   private progress: SignProgress
   private readonly verifier: SignVerifier
   private readonly ctx = bisindoFrameContext()
-  // Landmarks are drawn as guidance only; the image model does the grading.
-  private find: ((image: HTMLImageElement) => HandFrame) | null = null
+  private readonly boxes = new HandBoxMemory()
+  private readonly average = new ProbabilityAverage(SMOOTH_FRAMES)
+  private readonly pixel = document.createElement('canvas')
 
-  constructor(target: string, private readonly model: Awaited<ReturnType<typeof loadBisindoModel>>) {
+  constructor(target: string, private readonly model: Awaited<ReturnType<typeof loadBisindoModel>>, private readonly find: HandFinder | null) {
     this.verifier = new SignVerifier(target)
     this.progress = this.verifier.state()
-    createHandFinder(2).then(find => { this.find = find }).catch(() => {})
+    this.pixel.width = this.pixel.height = 1
   }
 
   state() { return this.progress }
+
+  private meanColor(image: HTMLImageElement) {
+    const ctx = this.pixel.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return '#888'
+    ctx.drawImage(image, 0, 0, 1, 1)
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+    return `rgb(${r}, ${g}, ${b})`
+  }
 
   async sendFrame(dataUrl: string): Promise<SignProgress> {
     if (this.stopped) return this.progress
     const image = new Image()
     image.src = dataUrl
     await image.decode()
-    const { letter, candidates, luma } = await classifyBisindo(this.model, image, this.ctx,
-      { width: image.naturalWidth, height: image.naturalHeight })
-    if (!this.stopped) this.progress = { ...this.verifier.update(letter, performance.now()), candidates, luma,
-        hands: this.find?.(image).hands, frameWidth: image.naturalWidth, frameHeight: image.naturalHeight }
+    if (this.stopped) return this.progress
+    const width = image.naturalWidth, height = image.naturalHeight
+    const found = this.find?.(image)
+    const now = performance.now()
+    const box = found ? this.boxes.update(handsBox(found.hands, width, height), now) : null
+    let result: ReturnType<typeof rankBisindo>
+    if (box) {
+      const fill = this.meanColor(image)
+      const rows: number[][] = []
+      for (const margin of MARGINS) {
+        const { x, y, side } = squareAround(box, margin)
+        rows.push(await bisindoProbabilities(this.model, image, this.ctx, { x, y, width: side, height: side }, fill))
+      }
+      const mean = rows[0].map((_, i) => rows.reduce((s, r) => s + r[i], 0) / rows.length)
+      result = rankBisindo(this.average.add(mean), HAND_THRESHOLD, HAND_MARGIN)
+    } else {
+      // Hand tracking can miss touching hands: fall back to the center of the frame, with the strict threshold.
+      this.average.clear()
+      const side = Math.min(width, height)
+      result = rankBisindo(await bisindoProbabilities(this.model, image, this.ctx,
+        { x: (width - side) / 2, y: (height - side) / 2, width: side, height: side }))
+    }
+    if (this.stopped) return this.progress
+    const before = this.progress.matched.length
+    const state = this.verifier.update(result.letter, now)
+    if (state.matched.length !== before) this.average.clear()
+    const visible = found?.hands.length ?? 0
+    const feedback = state.feedback === 'uncertain' && found && !box ? 'no_hand' as const : state.feedback
+    this.progress = {
+      ...state, feedback, candidates: box ? result.candidates : [], luma: found?.luma,
+      hands: found?.hands, frameWidth: width, frameHeight: height,
+      needsSecondHand: visible === 1 && !!state.expected && TWO_HANDED.has(state.expected),
+    }
     return this.progress
   }
 
@@ -117,6 +164,7 @@ class BisindoSession implements SignSession {
 export const bisindoSignService = {
   async start(target: string, _kind: SignKind): Promise<SignSession> {
     if (!/^[A-Z]+$/.test(target.toUpperCase().replace(/[^A-Z0-9]/g, ''))) throw { error: 'unsupported_sign' }
-    return new BisindoSession(target, await loadBisindoModel())
+    const [model, find] = await Promise.all([loadBisindoModel(), createHandFinder(2).catch(() => null)])
+    return new BisindoSession(target, model, find)
   },
 }
