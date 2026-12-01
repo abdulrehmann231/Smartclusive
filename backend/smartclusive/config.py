@@ -42,6 +42,16 @@ class Config:
     ASL_CONFIDENCE_THRESHOLD = float(os.environ.get("ASL_CONFIDENCE_THRESHOLD", "0.55"))
     ASL_MARGIN_THRESHOLD = float(os.environ.get("ASL_MARGIN_THRESHOLD", "0.15"))
 
+    # Password reset emails, sent with Gmail SMTP and an app password
+    # (Google Account -> Security -> 2-Step Verification -> App passwords).
+    # Without MAIL_USER and MAIL_APP_PASSWORD, "forgot password" replies email_unavailable.
+    MAIL_USER = os.environ.get("MAIL_USER", "").strip()
+    MAIL_APP_PASSWORD = os.environ.get("MAIL_APP_PASSWORD", "").replace(" ", "")
+    MAIL_FROM_NAME = os.environ.get("MAIL_FROM_NAME", "Smartclusive")
+    MAIL_SMTP_HOST = os.environ.get("MAIL_SMTP_HOST", "smtp.gmail.com")
+    MAIL_SMTP_PORT = int(os.environ.get("MAIL_SMTP_PORT", "465"))
+    RESET_CODE_MINUTES = int(os.environ.get("RESET_CODE_MINUTES", "15"))
+
     # CORS: comma-separated list of allowed origins. Defaults to "*" for local dev.
     CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*")
 

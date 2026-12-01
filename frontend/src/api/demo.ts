@@ -138,7 +138,8 @@ export const demoApi = {
   // Auth is disabled in demo mode — the demo student is always signed in.
   register: (_n: string, _e: string, _p: string): Promise<AuthResult> => notAvailable(),
   login: (_e: string, _p: string): Promise<AuthResult> => notAvailable(),
-  resetPassword: (_e: string, _p: string): Promise<AuthResult> => notAvailable(),
+  requestPasswordReset: (_e: string): Promise<{ ok: boolean }> => notAvailable(),
+  resetPassword: (_e: string, _c: string, _p: string): Promise<AuthResult> => notAvailable(),
   logout: async (): Promise<void> => {},
   me: async (): Promise<{ student: Student }> => ({ student: DEMO_STUDENT }),
 

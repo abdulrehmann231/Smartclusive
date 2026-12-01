@@ -34,6 +34,12 @@ modal secret create smartclusive-secrets \
 On Windows PowerShell put it on one line (or replace `\` with a backtick).
 Generate a key with `python -c "import secrets; print(secrets.token_hex(32))"`.
 
+For "Forgot password" emails, add a Gmail account and its app password
+(Google Account → Security → 2-Step Verification → App passwords):
+`MAIL_USER="yourproject@gmail.com"` and `MAIL_APP_PASSWORD="abcd efgh ijkl mnop"` (spaces are fine).
+Without them the forgot-password page says email sending is not set up. Changing the
+Gmail account's password revokes the app password, so create a new one if that happens.
+
 Optional variables can go in the same secret, e.g. `DETECT_DEMO_FALLBACK=1`,
 `ASL_CONFIDENCE_THRESHOLD=0.55`.
 

@@ -10,7 +10,8 @@ interface AuthState {
   loading: boolean
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string) => Promise<void>
-  resetPassword: (email: string, password: string) => Promise<void>
+  requestPasswordReset: (email: string) => Promise<void>
+  resetPassword: (email: string, code: string, password: string) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -69,8 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const res = await api.register(name, email, password)
         persist(res.token, res.student)
       },
-      async resetPassword(email, password) {
-        const res = await api.resetPassword(email, password)
+      async requestPasswordReset(email) {
+        await api.requestPasswordReset(email)
+      },
+      async resetPassword(email, code, password) {
+        const res = await api.resetPassword(email, code, password)
         persist(res.token, res.student)
       },
       async logout() {

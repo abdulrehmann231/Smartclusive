@@ -1,8 +1,11 @@
+import datetime
 import secrets
 from flask import request, g
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from smartclusive.models import db, Student, AuthToken
+from smartclusive import mailer
+from smartclusive.config import Config
+from smartclusive.models import db, Student, AuthToken, PasswordReset
 
 
 def _hash(password: str) -> str:
@@ -41,12 +44,64 @@ def login_student(email: str, password: str) -> tuple:
     return {"token": token.token, "student": student.to_dict()}, None
 
 
-def reset_password(email: str, password: str) -> tuple:
-    """Reset a password from the email alone (no verification mail in this build)."""
-    email = email.lower().strip()
-    student = Student.query.filter_by(email=email).first()
+RESET_COOLDOWN = datetime.timedelta(seconds=60)  # between two codes for one student
+RESET_MAX_PER_HOUR = 5  # codes per student per hour, so nobody can flood an inbox
+RESET_MAX_ATTEMPTS = 5  # wrong guesses before a code stops working
+MIN_PASSWORD_LENGTH = 6
+
+
+def _now() -> datetime.datetime:
+    return datetime.datetime.utcnow()
+
+
+def request_password_reset(email: str) -> None:
+    """Email a 6-digit code if the account exists.
+
+    The caller always gets the same reply, so nobody can learn which emails are registered.
+    """
+    student = Student.query.filter_by(email=email.lower().strip()).first()
     if student is None:
-        return None, "email_not_found"
+        return
+    now = _now()
+    PasswordReset.query.filter(
+        PasswordReset.student_id == student.id,
+        PasswordReset.created_at < now - datetime.timedelta(days=1),
+    ).delete(synchronize_session=False)
+    recent = (PasswordReset.query.filter(
+        PasswordReset.student_id == student.id,
+        PasswordReset.created_at >= now - datetime.timedelta(hours=1),
+    ).order_by(PasswordReset.created_at.desc()).all())
+    if len(recent) >= RESET_MAX_PER_HOUR or (recent and now - recent[0].created_at < RESET_COOLDOWN):
+        db.session.commit()
+        return
+
+    # Only the newest code works.
+    PasswordReset.query.filter_by(student_id=student.id, used=False).update({"used": True})
+    code = f"{secrets.randbelow(10 ** 6):06d}"
+    minutes = Config.RESET_CODE_MINUTES
+    db.session.add(PasswordReset(student_id=student.id, code_hash=_hash(code), created_at=now,
+                                 expires_at=now + datetime.timedelta(minutes=minutes)))
+    db.session.commit()
+    mailer.send_reset_code(student.email, student.name, code, minutes)
+
+
+def reset_password(email: str, code: str, password: str) -> tuple:
+    """Set a new password with the emailed code, then sign out every other session."""
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return None, "weak_password"
+    student = Student.query.filter_by(email=email.lower().strip()).first()
+    if student is None:
+        return None, "invalid_code"
+    reset = (PasswordReset.query.filter_by(student_id=student.id, used=False)
+             .order_by(PasswordReset.created_at.desc()).first())
+    if reset is None or reset.expires_at < _now() or reset.attempts >= RESET_MAX_ATTEMPTS:
+        return None, "invalid_code"
+    if not _verify(str(code).strip(), reset.code_hash):
+        reset.attempts += 1
+        db.session.commit()
+        return None, "invalid_code"
+
+    reset.used = True
     student.password_hash = _hash(password)
     # Drop every existing session so old logins cannot outlive the reset.
     AuthToken.query.filter_by(student_id=student.id).delete()
