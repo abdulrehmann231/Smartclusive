@@ -63,21 +63,50 @@ def test_register_and_login(client):
     assert r.status_code == 200
 
 
-def test_reset_password(client):
+@pytest.fixture
+def outbox(monkeypatch):
+    """Capture reset codes instead of emailing them."""
+    from smartclusive import auth_service, config, mailer
+
+    sent = []
+    monkeypatch.setattr(config.Config, "MAIL_USER", "app@example.com")
+    monkeypatch.setattr(config.Config, "MAIL_APP_PASSWORD", "x" * 16)
+    monkeypatch.setattr(mailer, "send_reset_code",
+                        lambda to, name, code, minutes: sent.append({"to": to, "code": code}))
+    assert auth_service.mailer is mailer
+    return sent
+
+
+def _forgot(client, email):
+    return client.post("/api/auth/forgot-password", json={"email": email})
+
+
+def _reset(client, email, code, password="newpass"):
+    return client.post("/api/auth/reset-password",
+                       json={"email": email, "code": code, "password": password})
+
+
+def _age_codes(seconds):
+    """Pretend every reset code was sent `seconds` earlier."""
+    import datetime
+    from smartclusive.models import PasswordReset, db
+
+    for row in PasswordReset.query.all():
+        row.created_at -= datetime.timedelta(seconds=seconds)
+        row.expires_at -= datetime.timedelta(seconds=seconds)
+    db.session.commit()
+
+
+def test_reset_password_with_emailed_code(client, outbox):
     old_token = _auth(client, email="reset@example.com")
 
-    # Unknown email is rejected.
-    r = client.post(
-        "/api/auth/reset-password",
-        json={"email": "nobody@example.com", "password": "newpass"},
-    )
-    assert r.status_code == 404
-    assert r.get_json()["error"] == "email_not_found"
+    r = _forgot(client, "Reset@Example.com ")
+    assert r.status_code == 200 and r.get_json() == {"ok": True}
+    assert len(outbox) == 1 and outbox[0]["to"] == "reset@example.com"
+    code = outbox[0]["code"]
+    assert len(code) == 6 and code.isdigit()
 
-    r = client.post(
-        "/api/auth/reset-password",
-        json={"email": "reset@example.com", "password": "newpass"},
-    )
+    r = _reset(client, "reset@example.com", code)
     assert r.status_code == 200
     new_token = r.get_json()["token"]
 
@@ -85,15 +114,120 @@ def test_reset_password(client):
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {old_token}"}).status_code == 401
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {new_token}"}).status_code == 200
 
-    # Only the new password works.
-    r = client.post(
-        "/api/auth/login", json={"email": "reset@example.com", "password": "secret123"}
-    )
-    assert r.status_code == 401
-    r = client.post(
-        "/api/auth/login", json={"email": "reset@example.com", "password": "newpass"}
-    )
-    assert r.status_code == 200
+    # Only the new password works, and the code cannot be used twice.
+    assert client.post("/api/auth/login", json={"email": "reset@example.com", "password": "secret123"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "reset@example.com", "password": "newpass"}).status_code == 200
+    r = _reset(client, "reset@example.com", code, "another1")
+    assert r.status_code == 400 and r.get_json()["error"] == "invalid_code"
+
+
+def test_reset_password_needs_the_code(client, outbox):
+    _auth(client, email="victim@example.com")
+    # The old way (email + new password) no longer works.
+    r = client.post("/api/auth/reset-password", json={"email": "victim@example.com", "password": "hacked1"})
+    assert r.status_code == 400 and r.get_json()["error"] == "missing_fields"
+    r = _reset(client, "victim@example.com", "123456")
+    assert r.status_code == 400 and r.get_json()["error"] == "invalid_code"
+    assert client.post("/api/auth/login", json={"email": "victim@example.com", "password": "secret123"}).status_code == 200
+
+
+def test_forgot_password_does_not_reveal_accounts(client, outbox):
+    _auth(client, email="known@example.com")
+    known = _forgot(client, "known@example.com")
+    unknown = _forgot(client, "nobody@example.com")
+    assert known.status_code == unknown.status_code == 200
+    assert known.get_json() == unknown.get_json()
+    assert [m["to"] for m in outbox] == ["known@example.com"]
+    r = _reset(client, "nobody@example.com", "123456")
+    assert r.status_code == 400 and r.get_json()["error"] == "invalid_code"
+
+
+def test_reset_code_stops_after_too_many_wrong_guesses(client, outbox):
+    _auth(client, email="guess@example.com")
+    _forgot(client, "guess@example.com")
+    code = outbox[0]["code"]
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        assert _reset(client, "guess@example.com", wrong).get_json()["error"] == "invalid_code"
+    # Even the right code fails now.
+    assert _reset(client, "guess@example.com", code).get_json()["error"] == "invalid_code"
+
+
+def test_reset_code_expires(client, outbox):
+    _auth(client, email="late@example.com")
+    _forgot(client, "late@example.com")
+    _age_codes(16 * 60)
+    assert _reset(client, "late@example.com", outbox[0]["code"]).get_json()["error"] == "invalid_code"
+
+
+def test_only_the_newest_code_works_and_sending_is_limited(client, outbox):
+    _auth(client, email="spam@example.com")
+    _forgot(client, "spam@example.com")
+    _forgot(client, "spam@example.com")  # within a minute: no second email
+    assert len(outbox) == 1
+    for _ in range(10):
+        _age_codes(61)
+        _forgot(client, "spam@example.com")
+    assert len(outbox) == 5  # at most 5 per hour
+    first, newest = outbox[0]["code"], outbox[-1]["code"]
+    if first != newest:
+        assert _reset(client, "spam@example.com", first).get_json()["error"] == "invalid_code"
+    assert _reset(client, "spam@example.com", newest).status_code == 200
+
+
+def test_reset_rejects_short_passwords(client, outbox):
+    _auth(client, email="short@example.com")
+    _forgot(client, "short@example.com")
+    r = _reset(client, "short@example.com", outbox[0]["code"], "abc")
+    assert r.status_code == 400 and r.get_json()["error"] == "weak_password"
+
+
+def test_forgot_password_without_mail_settings(client, monkeypatch):
+    from smartclusive import config
+
+    monkeypatch.setattr(config.Config, "MAIL_USER", "")
+    r = _forgot(client, "someone@example.com")
+    assert r.status_code == 503 and r.get_json()["error"] == "email_unavailable"
+
+
+def test_reset_email_content():
+    from smartclusive.mailer import build_reset_message
+
+    msg = build_reset_message("a@example.com", "Ana", "042917", 15)
+    assert msg["To"] == "a@example.com"
+    assert "042917" in msg["Subject"] and "042917" in msg.get_content()
+
+
+def test_reset_email_is_sent_with_gmail_login(monkeypatch):
+    import threading
+    from smartclusive import config, mailer
+
+    calls, done = [], threading.Event()
+
+    class FakeSMTP:
+        def __init__(self, host, port, context=None, timeout=None):
+            calls.append(("connect", host, port))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            done.set()
+
+        def login(self, user, password):
+            calls.append(("login", user, password))
+
+        def send_message(self, msg):
+            calls.append(("send", msg["To"]))
+
+    monkeypatch.setattr(config.Config, "MAIL_USER", "app@gmail.com")
+    monkeypatch.setattr(config.Config, "MAIL_APP_PASSWORD", "abcdabcdabcdabcd")
+    monkeypatch.setattr(mailer.smtplib, "SMTP_SSL", FakeSMTP)
+    mailer.send_reset_code("kid@example.com", "Kid", "123456", 15)
+    assert done.wait(5)
+    assert calls == [("connect", "smtp.gmail.com", 465),
+                     ("login", "app@gmail.com", "abcdabcdabcdabcd"),
+                     ("send", "kid@example.com")]
 
 
 def test_me_requires_auth(client):

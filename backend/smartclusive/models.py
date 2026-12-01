@@ -19,6 +19,7 @@ class Student(db.Model):
 
     deck = db.relationship("DeckWord", backref="student", lazy="dynamic", cascade="all, delete-orphan")
     tokens = db.relationship("AuthToken", backref="student", lazy="dynamic", cascade="all, delete-orphan")
+    password_resets = db.relationship("PasswordReset", lazy="dynamic", cascade="all, delete-orphan")
     video_progress = db.relationship("VideoProgress", backref="student", lazy="dynamic", cascade="all, delete-orphan")
 
     def to_dict(self) -> dict:
@@ -30,6 +31,21 @@ class AuthToken(db.Model):
     token = db.Column(db.String(64), primary_key=True)
     student_id = db.Column(db.String(32), db.ForeignKey("students.id"), nullable=False, index=True)
     created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
+
+class PasswordReset(db.Model):
+    """A one-time code emailed to a student who forgot their password.
+
+    Rows are kept for a day so the send rate per student can be limited.
+    """
+    __tablename__ = "password_resets"
+    id = db.Column(db.String(32), primary_key=True, default=_uuid)
+    student_id = db.Column(db.String(32), db.ForeignKey("students.id"), nullable=False, index=True)
+    code_hash = db.Column(db.String(256), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow, nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    attempts = db.Column(db.Integer, default=0, nullable=False)
+    used = db.Column(db.Boolean, default=False, nullable=False)
 
 
 class DeckWord(db.Model):

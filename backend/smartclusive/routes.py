@@ -9,6 +9,7 @@ from smartclusive.auth_service import (
     login_student,
     logout_student,
     register_student,
+    request_password_reset,
     require_student,
     reset_password,
 )
@@ -16,6 +17,7 @@ from smartclusive.config import Config
 from smartclusive.deck_service import add_to_deck, eligible_words, get_deck
 from smartclusive.dictionary import get_dictionary
 from smartclusive.images import fingerspelling_for, word_image
+from smartclusive.mailer import mail_configured
 from smartclusive.object_detection import detect_object
 from smartclusive.quiz_service import finish_quiz, record_answer, start_quiz
 from smartclusive.recognition import get_sign_sessions
@@ -57,16 +59,30 @@ def login():
     return jsonify(result), 200
 
 
+@api_bp.route("/auth/forgot-password", methods=["POST"])
+def forgot_password_route():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip()
+    if not email or "@" not in email:
+        return jsonify({"error": "missing_fields"}), 400
+    if not mail_configured():
+        return jsonify({"error": "email_unavailable"}), 503
+    request_password_reset(email)
+    # Same reply whether or not the email is registered.
+    return jsonify({"ok": True}), 200
+
+
 @api_bp.route("/auth/reset-password", methods=["POST"])
 def reset_password_route():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip()
-    password = data.get("password", "")
-    if not email or not password:
+    email = str(data.get("email", "")).strip()
+    code = str(data.get("code", "")).strip()
+    password = str(data.get("password", ""))
+    if not email or not code or not password:
         return jsonify({"error": "missing_fields"}), 400
-    result, err = reset_password(email, password)
+    result, err = reset_password(email, code, password)
     if err:
-        return jsonify({"error": err}), 404
+        return jsonify({"error": err}), 400
     return jsonify(result), 200
 
 

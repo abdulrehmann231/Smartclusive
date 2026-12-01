@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
@@ -134,21 +134,57 @@ export function Register() {
   return <AuthForm mode="register" />
 }
 
+const RESEND_SECONDS = 60
+
 export function ForgotPassword() {
-  const { resetPassword } = useAuth()
+  const { requestPasswordReset, resetPassword } = useAuth()
   const { t } = useI18n()
   const navigate = useNavigate()
 
+  const [step, setStep] = useState<'email' | 'code'>('email')
   const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
-  const [errors, setErrors] = useState<{ email?: string; password?: string; confirm?: string }>({})
+  const [errors, setErrors] = useState<{ email?: string; code?: string; password?: string; confirm?: string }>({})
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [wait, setWait] = useState(0)
+
+  useEffect(() => {
+    if (wait <= 0) return
+    const id = window.setTimeout(() => setWait((w) => w - 1), 1000)
+    return () => window.clearTimeout(id)
+  }, [wait])
+
+  function sendError(err: any) {
+    if (err?.error === 'email_unavailable') setFormError(t('auth.errEmailUnavailable'))
+    else setFormError(t('auth.errGeneric'))
+  }
+
+  async function sendCode(ev?: React.FormEvent) {
+    ev?.preventDefault()
+    setFormError('')
+    if (!validEmail(email.trim())) {
+      setErrors({ email: t('auth.errEmail') })
+      return
+    }
+    setErrors({})
+    setBusy(true)
+    try {
+      await requestPasswordReset(email.trim())
+      setStep('code')
+      setWait(RESEND_SECONDS)
+    } catch (err: any) {
+      sendError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function validate() {
     const e: typeof errors = {}
-    if (!validEmail(email)) e.email = t('auth.errEmail')
+    if (!/^\d{6}$/.test(code.trim())) e.code = t('auth.errCode')
     if (!password) e.password = t('auth.errPassword')
     else if (password.length < 6) e.password = t('auth.errPasswordShort')
     if (confirm !== password) e.confirm = t('auth.errPasswordMismatch')
@@ -156,16 +192,17 @@ export function ForgotPassword() {
     return Object.keys(e).length === 0
   }
 
-  async function onSubmit(ev: React.FormEvent) {
+  async function onReset(ev: React.FormEvent) {
     ev.preventDefault()
     setFormError('')
     if (!validate()) return
     setBusy(true)
     try {
-      await resetPassword(email, password)
+      await resetPassword(email.trim(), code.trim(), password)
       navigate('/', { replace: true })
     } catch (err: any) {
-      if (err?.error === 'email_not_found') setFormError(t('auth.errEmailNotFound'))
+      if (err?.error === 'invalid_code') setFormError(t('auth.errCodeInvalid'))
+      else if (err?.error === 'weak_password') setFormError(t('auth.errPasswordShort'))
       else setFormError(t('auth.errGeneric'))
     } finally {
       setBusy(false)
@@ -182,56 +219,114 @@ export function ForgotPassword() {
         <p className="muted">{t('auth.forgot.subtitle')}</p>
       </div>
 
-      <form className="card card--pad-lg" onSubmit={onSubmit} noValidate>
-        {formError && <Alert kind="error">{formError}</Alert>}
+      {step === 'email' ? (
+        <form className="card card--pad-lg" onSubmit={sendCode} noValidate>
+          {formError && <Alert kind="error">{formError}</Alert>}
 
-        <div className="field">
-          <label htmlFor="fp-email">{t('auth.email')}</label>
-          <input
-            id="fp-email"
-            type="email"
-            className={'input' + (errors.email ? ' input--error' : '')}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={t('auth.emailPlaceholder')}
-          />
-          {errors.email && <div className="field__error">{errors.email}</div>}
-        </div>
+          <div className="field">
+            <label htmlFor="fp-email">{t('auth.email')}</label>
+            <input
+              id="fp-email"
+              type="email"
+              autoComplete="email"
+              className={'input' + (errors.email ? ' input--error' : '')}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t('auth.emailPlaceholder')}
+            />
+            {errors.email && <div className="field__error">{errors.email}</div>}
+          </div>
 
-        <div className="field">
-          <label htmlFor="fp-password">{t('auth.newPassword')}</label>
-          <input
-            id="fp-password"
-            type="password"
-            className={'input' + (errors.password ? ' input--error' : '')}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-          />
-          {errors.password && <div className="field__error">{errors.password}</div>}
-        </div>
+          <button className="btn btn--primary btn--block mt" disabled={busy}>
+            {busy ? t('auth.processing') : t('auth.forgot.sendBtn')}
+          </button>
 
-        <div className="field">
-          <label htmlFor="fp-confirm">{t('auth.confirmPassword')}</label>
-          <input
-            id="fp-confirm"
-            type="password"
-            className={'input' + (errors.confirm ? ' input--error' : '')}
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            placeholder="••••••••"
-          />
-          {errors.confirm && <div className="field__error">{errors.confirm}</div>}
-        </div>
+          <p className="center mt muted" style={{ fontSize: 14 }}>
+            <Link to="/login">{t('auth.backToSignin')}</Link>
+          </p>
+        </form>
+      ) : (
+        <form className="card card--pad-lg" onSubmit={onReset} noValidate>
+          {formError ? (
+            <Alert kind="error">{formError}</Alert>
+          ) : (
+            <Alert kind="info">{t('auth.forgot.sent', { email: email.trim() })}</Alert>
+          )}
 
-        <button className="btn btn--primary btn--block mt" disabled={busy}>
-          {busy ? t('auth.processing') : t('auth.forgot.btn')}
-        </button>
+          <div className="field">
+            <label htmlFor="fp-code">{t('auth.forgot.code')}</label>
+            <input
+              id="fp-code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              className={'input' + (errors.code ? ' input--error' : '')}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              placeholder="123456"
+            />
+            {errors.code && <div className="field__error">{errors.code}</div>}
+          </div>
 
-        <p className="center mt muted" style={{ fontSize: 14 }}>
-          <Link to="/login">{t('auth.backToSignin')}</Link>
-        </p>
-      </form>
+          <div className="field">
+            <label htmlFor="fp-password">{t('auth.newPassword')}</label>
+            <input
+              id="fp-password"
+              type="password"
+              autoComplete="new-password"
+              className={'input' + (errors.password ? ' input--error' : '')}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+            />
+            {errors.password && <div className="field__error">{errors.password}</div>}
+          </div>
+
+          <div className="field">
+            <label htmlFor="fp-confirm">{t('auth.confirmPassword')}</label>
+            <input
+              id="fp-confirm"
+              type="password"
+              autoComplete="new-password"
+              className={'input' + (errors.confirm ? ' input--error' : '')}
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="••••••••"
+            />
+            {errors.confirm && <div className="field__error">{errors.confirm}</div>}
+          </div>
+
+          <button className="btn btn--primary btn--block mt" disabled={busy}>
+            {busy ? t('auth.processing') : t('auth.forgot.btn')}
+          </button>
+
+          <p className="center mt muted" style={{ fontSize: 14 }}>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              disabled={busy || wait > 0}
+              onClick={() => sendCode()}
+            >
+              {wait > 0 ? t('auth.forgot.resendIn', { s: wait }) : t('auth.forgot.resend')}
+            </button>{' '}
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              disabled={busy}
+              onClick={() => {
+                setStep('email')
+                setCode('')
+                setFormError('')
+              }}
+            >
+              {t('auth.forgot.changeEmail')}
+            </button>
+          </p>
+          <p className="center muted" style={{ fontSize: 14 }}>
+            <Link to="/login">{t('auth.backToSignin')}</Link>
+          </p>
+        </form>
+      )}
     </div>
   )
 }

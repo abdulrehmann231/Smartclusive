@@ -44,8 +44,26 @@ const DICT: Dict = {
   'auth.forgot': { id: 'Lupa kata sandi?', en: 'Forgot password?' },
   'auth.forgot.title': { id: 'Atur Ulang Kata Sandi', en: 'Reset Password' },
   'auth.forgot.subtitle': {
-    id: 'Masukkan email akunmu dan kata sandi baru.',
-    en: 'Enter your account email and a new password.',
+    id: 'Masukkan email akunmu. Kami akan mengirim kode 6 angka.',
+    en: 'Enter your account email. We will send you a 6-digit code.',
+  },
+  'auth.forgot.sendBtn': { id: 'Kirim Kode', en: 'Send Code' },
+  'auth.forgot.sent': {
+    id: 'Jika {email} terdaftar, kode sudah dikirim. Cek juga folder spam. Kode berlaku 15 menit.',
+    en: 'If {email} has an account, we sent a code. Check your spam folder too. The code expires in 15 minutes.',
+  },
+  'auth.forgot.code': { id: 'Kode dari Email', en: 'Code from Email' },
+  'auth.forgot.resend': { id: 'Kirim ulang kode', en: 'Resend code' },
+  'auth.forgot.resendIn': { id: 'Kirim ulang dalam {s} detik', en: 'Resend in {s} s' },
+  'auth.forgot.changeEmail': { id: 'Ganti email', en: 'Use another email' },
+  'auth.errCode': { id: 'Masukkan kode 6 angka.', en: 'Enter the 6-digit code.' },
+  'auth.errCodeInvalid': {
+    id: 'Kode salah atau sudah kedaluwarsa. Minta kode baru jika perlu.',
+    en: 'The code is wrong or has expired. Ask for a new code if needed.',
+  },
+  'auth.errEmailUnavailable': {
+    id: 'Pengiriman email belum aktif. Hubungi gurumu.',
+    en: 'Email sending is not set up yet. Please contact your teacher.',
   },
   'auth.newPassword': { id: 'Kata Sandi Baru', en: 'New Password' },
   'auth.confirmPassword': { id: 'Ulangi Kata Sandi Baru', en: 'Confirm New Password' },
@@ -55,10 +73,6 @@ const DICT: Dict = {
     en: 'Password must be at least 6 characters.',
   },
   'auth.errPasswordMismatch': { id: 'Kata sandi tidak cocok.', en: 'Passwords do not match.' },
-  'auth.errEmailNotFound': {
-    id: 'Email tidak terdaftar.',
-    en: 'That email is not registered.',
-  },
   'auth.backToSignin': { id: 'Kembali ke Masuk', en: 'Back to sign in' },
 
   // Common
