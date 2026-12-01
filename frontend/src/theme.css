@@ -911,3 +911,9 @@ a.dact:hover { transform: translateY(-4px); border-color: var(--edge); text-deco
 }
 @media (max-width: 899px) { .cap-split .pick { margin-top: 16px; } .page--mid .cap-split .center > .thumb { max-height: 130px; } }
 @media (min-width: 900px) { .page--mid .cap-split .pick__grid { max-height: max(180px, calc(100vh - 362px)); } }
+
+/* ---------------- Camera page start and review ---------------- */
+.cap-intro { padding: 36px 16px; }
+.cap-intro__icon { font-size: 64px; }
+.cap-intro p { max-width: 420px; margin: 4px auto 20px; }
+.cap-actions { justify-content: center; margin-top: 8px; }

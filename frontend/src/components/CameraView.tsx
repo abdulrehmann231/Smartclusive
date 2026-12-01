@@ -136,8 +136,12 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
 
-  // Snapshot when Feature 2 asks for a capture.
+  // Snapshot when Feature 2 asks for a capture. A request made before this camera
+  // was mounted is stale and must not take a photo.
+  const handledSignal = useRef(captureSignal)
   useEffect(() => {
+    if (captureSignal === handledSignal.current) return
+    handledSignal.current = captureSignal
     if (!captureSignal || !onCapture) return
     const v = videoRef.current
     if (signing && (!v?.videoWidth || perm !== 'granted' || v.readyState < 2)) {

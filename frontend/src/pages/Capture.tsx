@@ -10,11 +10,11 @@ import { CameraView } from '../components/CameraView'
 import { FingerspellReference } from '../components/FingerspellReference'
 import { SignPad } from '../components/SignPad'
 
-type Step = 'camera' | 'detecting' | 'notfound' | 'detected' | 'sign' | 'done'
+type Step = 'intro' | 'camera' | 'review' | 'detecting' | 'notfound' | 'detected' | 'sign' | 'done'
 
 export function Capture() {
   const { t } = useI18n()
-  const [step, setStep] = useState<Step>('camera')
+  const [step, setStep] = useState<Step>('intro')
   const [captureSignal, setCaptureSignal] = useState(0)
   const [photo, setPhoto] = useState<string | null>(null)
   const [result, setResult] = useState<DetectResult | null>(null)
@@ -42,12 +42,18 @@ export function Capture() {
     return res.blob()
   }
 
-  async function onCaptured(dataUrl: string) {
+  function onCaptured(dataUrl: string) {
     setError('')
     setPhoto(dataUrl)
+    setStep('review')
+  }
+
+  // Nothing is sent until the learner confirms the photo.
+  async function usePhoto() {
+    if (!photo) return
     setStep('detecting')
     try {
-      const blob = await dataUrlToBlob(dataUrl)
+      const blob = await dataUrlToBlob(photo)
       const res = tidyDetection(await api.detect(blob))
       setResult(res)
       setStep(res.detected ? 'detected' : 'notfound')
@@ -88,20 +94,40 @@ export function Capture() {
       </div>
 
       <div className="card card--pad-lg">
-        {(step === 'camera' || step === 'detecting') && (
+        {step === 'intro' && (
+          <div className="center cap-intro">
+            <div className="cap-intro__icon" aria-hidden="true">📷</div>
+            <div className="card__title">{t('cap.introTitle')}</div>
+            <p className="muted">{t('cap.introText')}</p>
+            <button className="btn btn--accent btn--xl" onClick={() => setStep('camera')}>{t('cap.startCamera')}</button>
+          </div>
+        )}
+
+        {(step === 'review' || step === 'detecting') && photo && (
+          <div className="center">
+            <div className="camera camera--photo"><img src={photo} alt={t('cap.reviewTitle')} /></div>
+            {step === 'detecting' ? <Alert kind="info">{t('cap.detecting')}</Alert> : (
+              <>
+                <div className="card__title">{t('cap.reviewTitle')}</div>
+                <div className="row cap-actions">
+                  <button className="btn btn--primary" onClick={usePhoto}>{t('cap.usePhoto')}</button>
+                  <button className="btn btn--ghost" onClick={reset}>{t('cap.retake')}</button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {step === 'camera' && (
           <>
-            <CameraView active facing="environment" canFlip={step === 'camera'} onReadyChange={setReady} onLuma={setLuma}
+            <CameraView active facing="environment" canFlip onReadyChange={setReady} onLuma={setLuma}
               onCapture={onCaptured} onCaptureError={() => setError(t('cam.hintPhoto'))} captureSignal={captureSignal} />
             {error && <Alert kind="error">{error}</Alert>}
-            {step === 'camera' && ready && luma !== null && luma < 60 && (
+            {ready && luma !== null && luma < 60 && (
               <div className="alert signpad__dark cap-dark" role="status">💡 {t('cap.dark')}</div>
             )}
             <div className="center mt">
-              {step === 'detecting' ? (
-                <Alert kind="info">{t('cap.detecting')}</Alert>
-              ) : (
-                <button className="btn btn--accent" onClick={takePhoto} disabled={!ready && !DEMO_MODE}>{t('cap.take')}</button>
-              )}
+              <button className="btn btn--accent" onClick={takePhoto} disabled={!ready && !DEMO_MODE}>{t('cap.take')}</button>
             </div>
           </>
         )}
