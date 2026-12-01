@@ -431,4 +431,3 @@ def test_diagnostic_routes_are_authenticated_and_isolated(client, monkeypatch):
     assert client.post('/api/sign/test/frame', json={**body, 'image': '%'}, headers=headers).status_code == 400
     assert client.post('/api/sign/test/stop', json={'sessionId': sid}, headers=headers).status_code == 200
     assert manager.sessions == {}
-
