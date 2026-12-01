@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it } from 'vitest'
-import { langsOf, learnedLangs, recordLearned, wordsIn } from '../src/services/learnedLang'
+import { langsOf, learnedLangs, masteryIn, recordLearned, wordLangs, wordsIn } from '../src/services/learnedLang'
 
 beforeEach(() => localStorage.clear())
 const word = (english: string) => ({ id: english, english, indonesian: english, image: '', mastery: 0, learnedAt: '' })
@@ -24,4 +24,12 @@ it('survives damaged storage', () => {
   localStorage.setItem('sc.learned.s1', '{"cat":5}')
   expect(langsOf(learnedLangs('s1'), 'cat')).toEqual([])
   expect(recordLearned('s1', 'cat', 'asl')).toBe(true)
+})
+
+it('merges server languages with this device and prefers per-language mastery', () => {
+  const cat = { ...word('cat'), mastery: 4, signs: [{ lang: 'asl' as const, mastery: 2, learnedAt: null }] }
+  recordLearned('s1', 'cat', 'bisindo')
+  expect(wordLangs(cat, learnedLangs('s1'))).toEqual(['bisindo', 'asl'])
+  expect(masteryIn(cat, 'asl')).toBe(2)
+  expect(masteryIn(cat, 'bisindo')).toBe(4)
 })

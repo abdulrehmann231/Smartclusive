@@ -29,6 +29,7 @@ export interface DeckWord {
   image: string
   mastery: number // 0..5 (0 = unmastered)
   learnedAt: string
+  signs?: { lang: 'bisindo' | 'asl'; mastery: number; learnedAt: string | null }[]
 }
 
 export interface CardOption {

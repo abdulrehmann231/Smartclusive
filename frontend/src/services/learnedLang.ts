@@ -1,8 +1,7 @@
 import type { DeckWord } from '../api/types'
 import type { SignLang } from '../store/signLang'
 
-// The backend keeps one deck per student, so the sign language of each word is
-// remembered on this device until the API stores it.
+// Remembered on this device, and merged with `signs` from backends that store them.
 type Learned = Record<string, SignLang[]>
 const key = (studentId: string) => `sc.learned.${studentId}`
 const norm = (english: string) => english.trim().toLowerCase()
@@ -29,8 +28,19 @@ export function langsOf(learned: Learned, english: string): SignLang[] {
   return Array.isArray(langs) ? langs : []
 }
 
+/** Languages of a deck word, from the server and from this device. */
+export function wordLangs(word: DeckWord, learned: Learned): SignLang[] {
+  const langs = new Set([...(word.signs ?? []).map(s => s.lang), ...langsOf(learned, word.english)])
+  return (['bisindo', 'asl'] as const).filter(l => langs.has(l))
+}
+
+/** Mastery in one language when the server tracks it, otherwise the shared value. */
+export function masteryIn(word: DeckWord, tab: DeckTab): number {
+  return word.signs?.find(s => s.lang === tab)?.mastery ?? word.mastery
+}
+
 export type DeckTab = SignLang | 'all'
 
 export function wordsIn(words: DeckWord[], learned: Learned, tab: DeckTab) {
-  return tab === 'all' ? words : words.filter(w => langsOf(learned, w.english).includes(tab))
+  return tab === 'all' ? words : words.filter(w => wordLangs(w, learned).includes(tab))
 }

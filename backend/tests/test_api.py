@@ -297,3 +297,55 @@ def test_diagnostic_routes_are_authenticated_and_isolated(client, monkeypatch):
     assert client.post('/api/sign/test/frame', json={**body, 'image': '%'}, headers=headers).status_code == 400
     assert client.post('/api/sign/test/stop', json={'sessionId': sid}, headers=headers).status_code == 200
     assert manager.sessions == {}
+
+
+def _deck_langs(client, h):
+    words = client.get("/api/deck", headers=h).get_json()["words"]
+    return {w["english"]: {s["lang"]: s["mastery"] for s in w["signs"]} for w in words}
+
+
+def _add(client, h, english, lang=None):
+    body = {"english": english, "indonesian": english + "-id"}
+    if lang is not None:
+        body["lang"] = lang
+    return client.post("/api/deck", headers=h, json=body).get_json()
+
+
+def test_deck_is_tracked_per_sign_language(client):
+    h = {"Authorization": f"Bearer {_auth(client)}"}
+    assert _add(client, h, "cat", "bisindo")["signAdded"] is True
+    again = _add(client, h, "cat", "bisindo")
+    assert (again["duplicate"], again["signAdded"]) == (True, False)
+    assert _add(client, h, "cat", "asl")["signAdded"] is True
+    assert _add(client, h, "dog")["signAdded"] is False
+    assert _add(client, h, "cow", "klingon")["signAdded"] is False
+    assert _deck_langs(client, h) == {"cat": {"asl": 0, "bisindo": 0}, "dog": {}, "cow": {}}
+    other = {"Authorization": f"Bearer {_auth(client, 'other@example.com')}"}
+    assert _deck_langs(client, other) == {}
+
+
+def test_quiz_uses_and_updates_one_sign_language(client):
+    h = {"Authorization": f"Bearer {_auth(client)}"}
+    for english in ("cat", "dog", "cow"):
+        _add(client, h, english, "bisindo")
+    _add(client, h, "book", "asl")
+    r = client.post("/api/quiz/start?mode=sign_word&lang=asl", headers=h)
+    assert r.status_code == 422 and r.get_json()["needed"] == 2
+    quiz = client.post("/api/quiz/start?mode=sign_word&lang=bisindo", headers=h).get_json()
+    assert {i["prompt"] for i in quiz["items"]} == {"CAT", "DOG", "COW"}
+    item = quiz["items"][0]
+    client.post(f"/api/quiz/{quiz['quizId']}/answer", headers=h, json={"itemId": item["id"], "correct": True})
+    client.post(f"/api/quiz/{quiz['quizId']}/finish", headers=h, json={})
+    langs = _deck_langs(client, h)
+    assert langs[item["prompt"].lower()] == {"bisindo": 1}
+    assert langs["book"] == {"asl": 0}
+    # Clients that send no language still see every word.
+    assert client.post("/api/quiz/start?mode=sign_word", headers=h).status_code == 200
+
+
+def test_untagged_words_count_for_both_languages(client):
+    h = {"Authorization": f"Bearer {_auth(client)}"}
+    for english in ("cat", "dog", "cow"):
+        _add(client, h, english)
+    for lang in ("bisindo", "asl"):
+        assert client.post(f"/api/quiz/start?mode=sign_word&lang={lang}", headers=h).status_code == 200

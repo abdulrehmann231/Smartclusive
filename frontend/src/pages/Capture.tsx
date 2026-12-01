@@ -90,9 +90,11 @@ export function Capture() {
         indonesian: result.indonesian!,
         english: result.english!,
         image: '', // the backend draws its own picture; the photo need not leave this step
+        lang,
       })
       const displayWord = `${result.indonesian!} (${result.english!})`
-      const isNew = student ? recordLearned(student.id, result.english!, lang) : !res.duplicate
+      const isNewHere = student ? recordLearned(student.id, result.english!, lang) : !res.duplicate
+      const isNew = res.signAdded ?? isNewHere
       setDeckMsg(isNew ? t('cards.addedDeck', { word: displayWord, lang: lang.toUpperCase() }) : t('cards.duplicate', { lang: lang.toUpperCase() }))
       setStep('done')
     } catch {

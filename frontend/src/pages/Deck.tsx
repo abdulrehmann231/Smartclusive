@@ -5,7 +5,7 @@ import type { DeckWord } from '../api/types'
 import { useI18n } from '../store/i18n'
 import { useAuth } from '../store/auth'
 import { useSignLang } from '../store/signLang'
-import { langsOf, learnedLangs, wordsIn, type DeckTab } from '../services/learnedLang'
+import { learnedLangs, masteryIn, wordLangs, wordsIn, type DeckTab } from '../services/learnedLang'
 import { Loading, ErrorState, EmptyState } from '../components/StateViews'
 
 function Mastery({ level }: { level: number }) {
@@ -77,13 +77,13 @@ export function Deck() {
               <img className="thumb" src={w.image} alt={w.english} />
               <div className="deck-word__top mt" style={{ marginTop: 12 }}>
                 <span className="deck-word__id">{w.indonesian}</span>
-                {w.mastery >= 4 && <span className="pill pill--success">{t('deck.mastered')}</span>}
+                {masteryIn(w, tab) >= 4 && <span className="pill pill--success">{t('deck.mastered')}</span>}
               </div>
               <div className="deck-word__en">{w.english}</div>
-              <Mastery level={w.mastery} />
+              <Mastery level={masteryIn(w, tab)} />
               <div className="deck-langs">
-                {langsOf(learned, w.english).map((l) => <span key={l} className={'deck-lang deck-lang--' + l}>{l.toUpperCase()}</span>)}
-                {langsOf(learned, w.english).length === 0 && <span className="deck-lang">{t('deck.noLang')}</span>}
+                {wordLangs(w, learned).map((l) => <span key={l} className={'deck-lang deck-lang--' + l}>{l.toUpperCase()}</span>)}
+                {wordLangs(w, learned).length === 0 && <span className="deck-lang">{t('deck.noLang')}</span>}
               </div>
             </div>
           ))}

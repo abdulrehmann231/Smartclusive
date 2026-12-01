@@ -147,7 +147,8 @@ export const demoApi = {
     indonesian: string
     english: string
     image: string
-  }): Promise<{ added: boolean; duplicate: boolean; word: DeckWord }> {
+    lang?: 'bisindo' | 'asl'
+  }): Promise<{ added: boolean; duplicate: boolean; signAdded?: boolean; word: DeckWord }> {
     const existing = deck.find((w) => w.english.toLowerCase() === word.english.toLowerCase())
     if (existing) return delay({ added: false, duplicate: true, word: { ...existing } })
     const dict = byEnglish(word.english)
@@ -216,7 +217,7 @@ export const demoApi = {
   },
 
   // ---------------- Quiz ----------------
-  async quizStart(mode: QuizMode): Promise<QuizStart> {
+  async quizStart(mode: QuizMode, _lang?: 'bisindo' | 'asl'): Promise<QuizStart> {
     if (deck.length < MIN_DECK_SIZE) {
       return Promise.reject({ status: 422, error: 'deck_too_small', needed: MIN_DECK_SIZE - deck.length })
     }

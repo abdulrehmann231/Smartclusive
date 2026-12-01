@@ -58,8 +58,9 @@ export function Cards() {
     if (!card || !correctId) return
     const opt = card.options.find((o) => o.id === correctId)!
     const displayWord = `${card.indonesian} (${opt.english})`
-    const res = await api.addToDeck({ indonesian: card.indonesian, english: opt.english, image: opt.image })
-    const isNew = student ? recordLearned(student.id, opt.english, lang) : !res.duplicate
+    const res = await api.addToDeck({ indonesian: card.indonesian, english: opt.english, image: opt.image, lang })
+    const isNewHere = student ? recordLearned(student.id, opt.english, lang) : !res.duplicate
+    const isNew = res.signAdded ?? isNewHere
     setDeckMsg(isNew ? t('cards.addedDeck', { word: displayWord, lang: lang.toUpperCase() }) : t('cards.duplicate', { lang: lang.toUpperCase() }))
     setStep('done')
   }

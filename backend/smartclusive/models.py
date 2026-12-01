@@ -55,6 +55,29 @@ class DeckWord(db.Model):
         }
 
 
+class WordSign(db.Model):
+    """Progress on a deck word in one sign language.
+
+    A separate table, so db.create_all() adds it without altering deck_words.
+    """
+    __tablename__ = "word_signs"
+    id = db.Column(db.String(32), primary_key=True, default=_uuid)
+    student_id = db.Column(db.String(32), db.ForeignKey("students.id"), nullable=False, index=True)
+    english = db.Column(db.String(120), nullable=False)
+    lang = db.Column(db.String(16), nullable=False)
+    mastery = db.Column(db.Integer, default=0, nullable=False)
+    learned_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
+    __table_args__ = (db.UniqueConstraint("student_id", "english", "lang", name="uix_student_word_lang"),)
+
+    def to_dict(self) -> dict:
+        return {
+            "lang": self.lang,
+            "mastery": self.mastery,
+            "learnedAt": self.learned_at.isoformat() + "Z" if self.learned_at else None,
+        }
+
+
 class VideoProgress(db.Model):
     __tablename__ = "video_progress"
     id = db.Column(db.String(32), primary_key=True, default=_uuid)

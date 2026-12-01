@@ -29,7 +29,7 @@ export function Quiz() {
     setTooSmall(null)
     setBusyMode(mode)
     try {
-      const res = await api.quizStart(mode)
+      const res = await api.quizStart(mode, lang)
       setQuiz(res)
     } catch (err: any) {
       if (err?.error === 'deck_too_small') setTooSmall(err.needed ?? 1)
