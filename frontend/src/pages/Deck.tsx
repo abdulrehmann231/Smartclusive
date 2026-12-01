@@ -5,7 +5,7 @@ import type { DeckWord } from '../api/types'
 import { useI18n } from '../store/i18n'
 import { useAuth } from '../store/auth'
 import { useSignLang } from '../store/signLang'
-import { learnedLangs, masteryIn, wordLangs, wordsIn, type DeckTab } from '../services/learnedLang'
+import { learnedLangs, masteryIn, recordLearned, wordLangs, wordsIn, type DeckTab } from '../services/learnedLang'
 import { Loading, ErrorState, EmptyState } from '../components/StateViews'
 
 function Mastery({ level }: { level: number }) {
@@ -24,7 +24,17 @@ export function Deck() {
   const lang = useSignLang()
   const [tab, setTab] = useState<DeckTab>(lang)
   useEffect(() => setTab(lang), [lang])
+  const [, refresh] = useState(0)
   const learned = learnedLangs(student?.id ?? '')
+
+  // Words saved before languages were tracked: the learner says which one it was.
+  function tag(w: DeckWord, chosen: 'bisindo' | 'asl') {
+    if (!student) return
+    recordLearned(student.id, w.english, chosen)
+    refresh((n) => n + 1)
+    // Backends that store languages keep it too; older ones just report a duplicate.
+    api.addToDeck({ indonesian: w.indonesian, english: w.english, image: '', lang: chosen }).catch(() => {})
+  }
   const [words, setWords] = useState<DeckWord[] | null>(null)
   const [error, setError] = useState('')
 
@@ -63,6 +73,12 @@ export function Deck() {
             </button>
           ))}
         </div>
+        {tab !== 'all' && words.some((w) => wordLangs(w, learned).length === 0) && (
+          <div className="alert alert--info deck-untagged">
+            <span>{t('deck.untagged', { n: words.filter((w) => wordLangs(w, learned).length === 0).length })}</span>
+            <button className="btn btn--ghost btn--sm" onClick={() => setTab('all')}>{t('deck.tagNow')}</button>
+          </div>
+        )}
         {wordsIn(words, learned, tab).length === 0 && (
           <div className="card center">
             <div style={{ fontSize: 44 }} aria-hidden="true">🤟</div>
@@ -83,7 +99,16 @@ export function Deck() {
               <Mastery level={masteryIn(w, tab)} />
               <div className="deck-langs">
                 {wordLangs(w, learned).map((l) => <span key={l} className={'deck-lang deck-lang--' + l}>{l.toUpperCase()}</span>)}
-                {wordLangs(w, learned).length === 0 && <span className="deck-lang">{t('deck.noLang')}</span>}
+                {wordLangs(w, learned).length === 0 && (
+                  <div className="deck-tag">
+                    <small>{t('deck.whichLang')}</small>
+                    <div>
+                      {(['bisindo', 'asl'] as const).map((l) => (
+                        <button key={l} type="button" onClick={() => tag(w, l)}>{l.toUpperCase()}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ))}

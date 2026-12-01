@@ -955,3 +955,9 @@ a.dact:hover { transform: translateY(-4px); border-color: var(--edge); text-deco
 .deck-lang { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--line); color: var(--ink-soft); }
 .deck-lang--bisindo { background: #ede4ff; color: #5b21b6; }
 .deck-lang--asl { background: #dff0ff; color: #14507f; }
+
+.deck-tag small { color: var(--ink-soft); font-weight: 700; }
+.deck-tag > div { display: flex; gap: 6px; margin-top: 4px; }
+.deck-tag button { border: 2px solid var(--brand); background: var(--surface); color: var(--brand-700); border-radius: 999px; padding: 5px 12px; font: 800 12px var(--font-body); cursor: pointer; }
+.deck-tag button:hover { background: var(--brand-050); }
+.deck-untagged { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
