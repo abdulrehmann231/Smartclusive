@@ -112,7 +112,8 @@ const realApi = {
     indonesian: string
     english: string
     image: string
-  }): Promise<{ added: boolean; duplicate: boolean; word: DeckWord }> {
+    lang?: 'bisindo' | 'asl'
+  }): Promise<{ added: boolean; duplicate: boolean; signAdded?: boolean; word: DeckWord }> {
     return request('POST', '/api/deck', word)
   },
 
@@ -134,8 +135,8 @@ const realApi = {
   },
 
   // ---------------- Quiz ----------------
-  async quizStart(mode: QuizMode): Promise<QuizStart> {
-    return request('POST', `/api/quiz/start?mode=${mode}`)
+  async quizStart(mode: QuizMode, lang?: 'bisindo' | 'asl'): Promise<QuizStart> {
+    return request('POST', `/api/quiz/start?mode=${mode}${lang ? `&lang=${lang}` : ''}`)
   },
 
   async quizAnswer(quizId: string, itemId: string, correct: boolean): Promise<{ correct: boolean }> {

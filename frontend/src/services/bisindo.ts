@@ -3,12 +3,14 @@ import metadata from './bisindo-model.json'
 
 const wasm = new URL('../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', import.meta.url).href
 export const letters = metadata.labels
+// Production builds do not include this loader unless it is referenced explicitly.
+const mjs = new URL('../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs', import.meta.url).href
 let session: Promise<InferenceSession> | undefined
 
 export function loadBisindoModel() {
   if (!session) {
     env.wasm.numThreads = 1
-    env.wasm.wasmPaths = { wasm }
+    env.wasm.wasmPaths = { wasm, mjs }
     session = InferenceSession.create(
       `${import.meta.env.BASE_URL}models/bisindo/mobilenetv3_bisindo.onnx`,
       { executionProviders: ['wasm'] },
@@ -17,10 +19,19 @@ export function loadBisindoModel() {
   return session
 }
 
-export async function classifyBisindo(model: InferenceSession, video: HTMLVideoElement, ctx: CanvasRenderingContext2D) {
-  const { size, mean, std, threshold, margin } = metadata
+type Region = { x: number; y: number; width: number; height: number }
+
+/** Class probabilities for one region of the frame. */
+export async function bisindoProbabilities(model: InferenceSession, source: CanvasImageSource, ctx: CanvasRenderingContext2D, region?: Region, fill?: string) {
+  const { size, mean, std } = metadata
   const plane = size * size
-  ctx.drawImage(video, 0, 0, size, size)
+  if (fill) {
+    // Parts of a hand region outside the frame take the frame's own color.
+    ctx.fillStyle = fill
+    ctx.fillRect(0, 0, size, size)
+  }
+  if (region) ctx.drawImage(source, region.x, region.y, region.width, region.height, 0, 0, size, size)
+  else ctx.drawImage(source, 0, 0, size, size)
   const { data } = ctx.getImageData(0, 0, size, size)
   const input = new Float32Array(3 * plane)
   for (let c = 0; c < 3; c++) {
@@ -28,15 +39,27 @@ export async function classifyBisindo(model: InferenceSession, video: HTMLVideoE
       input[c * plane + i] = (data[4 * i + c] / 255 - mean[c]) / std[c]
     }
   }
-  const tensor = new Tensor('float32', input, [1, 3, size, size])
-  const { logits } = await model.run({ image: tensor })
+  const { logits } = await model.run({ image: new Tensor('float32', input, [1, 3, size, size]) })
   const values = Array.from(logits.data as Float32Array)
-  const ranked = values.map((_, i) => i).sort((a, b) => values[b] - values[a])
+  const best = Math.max(...values)
+  const exp = values.map(v => Math.exp(v - best))
+  const total = exp.reduce((x, y) => x + y, 0)
+  return exp.map(v => v / total)
+}
+
+export function rankBisindo(probabilities: number[], threshold = metadata.threshold, margin = metadata.margin) {
+  const ranked = probabilities.map((_, i) => i).sort((x, y) => probabilities[y] - probabilities[x])
   const [best, next] = ranked
-  const total = values.reduce((sum, value) => sum + Math.exp(value - values[best]), 0)
-  const score = 1 / total
-  const gap = score - Math.exp(values[next] - values[best]) / total
-  return { letter: score >= threshold && gap >= margin ? letters[best] : null, score }
+  const score = probabilities[best]
+  return {
+    candidates: ranked.slice(0, 3).map(i => ({ label: letters[i], score: probabilities[i] })),
+    letter: score >= threshold && score - probabilities[next] >= margin ? letters[best] : null,
+    score,
+  }
+}
+
+export async function classifyBisindo(model: InferenceSession, source: CanvasImageSource, ctx: CanvasRenderingContext2D) {
+  return rankBisindo(await bisindoProbabilities(model, source, ctx))
 }
 
 export function bisindoFrameContext() {

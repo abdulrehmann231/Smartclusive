@@ -5,17 +5,19 @@ import { LangSwitcher } from './LangSwitcher'
 import { ThemeToggle } from './ThemeToggle'
 import { Mascot } from './Mascot'
 import { DEMO_MODE } from '../config'
+import { SIGN_NAME, setSignLang, useSignLang } from '../store/signLang'
 
 const LINKS = [
-  { to: '/', key: 'nav.home', end: true },
-  { to: '/learn/cards', key: 'nav.cards' },
-  { to: '/learn/capture', key: 'nav.camera' },
-  { to: '/quiz', key: 'nav.quiz' },
-  { to: '/videos', key: 'nav.videos' },
-  { to: '/deck', key: 'nav.deck' },
+  { to: '/', key: 'nav.home', end: true, icon: '🏠' },
+  { to: '/learn/cards', key: 'nav.cards', icon: '🃏' },
+  { to: '/learn/capture', key: 'nav.camera', icon: '📷' },
+  { to: '/quiz', key: 'nav.quiz', icon: '🎯' },
+  { to: '/videos', key: 'nav.videos', icon: '🎬' },
+  { to: '/deck', key: 'nav.deck', icon: '📚' },
 ]
 
 export function Nav() {
+  const lang = useSignLang()
   const { student, logout } = useAuth()
   const { t } = useI18n()
   const navigate = useNavigate()
@@ -34,7 +36,7 @@ export function Nav() {
           </span>
           <span>
             <div className="brand__name">Smart Clusive</div>
-            <div className="brand__tag">{t('nav.tag')}</div>
+            <div className="brand__tag">{t('nav.tag', { sign: SIGN_NAME[lang] })}</div>
           </span>
         </NavLink>
 
@@ -47,27 +49,36 @@ export function Nav() {
                 end={l.end}
                 className={({ isActive }) => 'nav__link' + (isActive ? ' active' : '')}
               >
-                {t(l.key)}
+                <span className="nav__icon" aria-hidden="true">{l.icon}</span>
+                <span className="nav__label">{t(l.key)}</span>
               </NavLink>
             ))}
           </nav>
         )}
 
         <div className="nav__right">
+          <div className="sign-switch" role="group" aria-label={t('nav.signLang')}>
+            {(['bisindo', 'asl'] as const).map((l) => (
+              <button key={l} type="button" aria-pressed={lang === l} onClick={() => setSignLang(l)}>{l.toUpperCase()}</button>
+            ))}
+          </div>
           {student ? (
             <>
               <span className="pill pill--accent nav__user" title={student.name}>
-                👤 {student.name}
+                👤 {student.name.trim().split(/\s+/)[0]}
               </span>
               {DEMO_MODE ? (
-                <span className="pill">Demo</span>
+                <span className="pill nav__demo">Demo</span>
               ) : (
                 <button
-                  className="btn btn--ghost btn--sm"
+                  className="btn btn--ghost btn--sm nav__logout"
                   style={{ color: '#fff', borderColor: 'rgba(255,255,255,.5)' }}
                   onClick={onLogout}
+                  aria-label={t('nav.signout')}
+                  title={t('nav.signout')}
                 >
-                  {t('nav.signout')}
+                  <span className="nav__logout-icon" aria-hidden="true">⏻</span>
+                  <span className="nav__logout-text">{t('nav.signout')}</span>
                 </button>
               )}
             </>

@@ -20,7 +20,8 @@ class DiagnosticSessions(SignSessionManager):
             session.last_frame_id = frame_id
             result = {"frameId": frame_id, "landmarks": [], "handedness": None,
                       "candidates": [], "stableLabel": None, "feedback": "model_unavailable",
-                      "featureSchema": "legacy-v2-77", "modelMode": self.recognizer.mode}
+                      "featureSchema": ("v3-77" if getattr(self.recognizer, "feature_schema", 2) == 3
+                                        else "legacy-v2-77"), "modelMode": self.recognizer.mode}
             if self.recognizer.mode != "model":
                 return result
             started = time.perf_counter()

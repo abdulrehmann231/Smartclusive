@@ -3,6 +3,7 @@ import os
 import random
 from typing import Optional, Tuple
 
+from smartclusive.clip_classifier import confident, guess_objects
 from smartclusive.config import Config
 from smartclusive.dictionary import get_dictionary
 from smartclusive.images import fingerspelling_for, word_image
@@ -29,6 +30,19 @@ def _load_yolo():
         return None
 
 
+# The learner holds the object, so people are almost always in frame.
+IGNORED_LABELS = {"person"}
+
+
+def pick_detection(labels, confidences, min_confidence: float) -> Optional[int]:
+    """Index of the most confident allowed object, or None."""
+    allowed = [
+        i for i, (label, conf) in enumerate(zip(labels, confidences))
+        if label not in IGNORED_LABELS and conf >= min_confidence
+    ]
+    return max(allowed, key=lambda i: confidences[i]) if allowed else None
+
+
 def _best_yolo_detection(image_bytes: bytes) -> Optional[Tuple[str, float, dict]]:
     yolo = _load_yolo()
     if not yolo:
@@ -46,11 +60,12 @@ def _best_yolo_detection(image_bytes: bytes) -> Optional[Tuple[str, float, dict]
         boxes = results[0].boxes
         if boxes is None or len(boxes) == 0:
             return None
-        # Pick highest-confidence detection.
         confs = boxes.conf.cpu().numpy()
-        best_idx = int(confs.argmax())
-        cls_id = int(boxes.cls[best_idx])
-        name = results[0].names[cls_id]
+        labels = [results[0].names[int(c)] for c in boxes.cls]
+        best_idx = pick_detection(labels, confs, Config.DETECT_MIN_CONFIDENCE)
+        if best_idx is None:
+            return None
+        name = labels[best_idx]
         conf = float(confs[best_idx])
         xyxy = boxes.xyxy[best_idx].cpu().numpy()
         h, w = img.shape[:2]
@@ -77,6 +92,23 @@ def _demo_detection() -> Optional[Tuple[str, float, dict]]:
 def detect_object(image_bytes: bytes) -> dict:
     result = _best_yolo_detection(image_bytes)
     source = "dictionary"
+    guesses = guess_objects(image_bytes)
+    if result is None or result[1] < Config.YOLO_SURE:
+        best = confident(guesses)
+        if best:
+            return {
+                "detected": True,
+                "box": None,
+                "english": best["english"],
+                "indonesian": best["indonesian"],
+                "source": "dictionary",
+                "confidence": best["score"],
+                "fingerspelling": fingerspelling_for(best["english"]),
+                "guesses": guesses,
+            }
+        if guesses:
+            # Unsure: let the learner choose instead of showing a weak YOLO label.
+            return {"detected": False, "guesses": guesses}
     if result is None:
         result = _demo_detection()
         source = "demo" if result else None
@@ -106,4 +138,5 @@ def detect_object(image_bytes: bytes) -> dict:
         "confidence": round(confidence, 3),
         "fingerspelling": fingerspelling_for(english),
         "image": image,
+        "guesses": guesses,
     }

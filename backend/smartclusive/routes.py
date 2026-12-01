@@ -15,7 +15,7 @@ from smartclusive.auth_service import (
     verify_reset_code,
 )
 from smartclusive.config import Config
-from smartclusive.deck_service import add_to_deck, eligible_words, get_deck
+from smartclusive.deck_service import add_to_deck, eligible_words, get_deck, valid_lang
 from smartclusive.dictionary import get_dictionary
 from smartclusive.images import fingerspelling_for, word_image
 from smartclusive.mailer import mail_configured
@@ -133,7 +133,7 @@ def deck_add():
     indonesian = data.get("indonesian", "").strip()
     if not english or not indonesian:
         return jsonify({"error": "missing_fields"}), 400
-    result = add_to_deck(student, indonesian, english)
+    result = add_to_deck(student, indonesian, english, valid_lang(data.get("lang")))
     return jsonify(result), 200
 
 
@@ -195,7 +195,7 @@ def detect():
     image_bytes = file.read()
     result = detect_object(image_bytes)
     if not result.get("detected"):
-        return jsonify({"detected": False}), 200
+        return jsonify({"detected": False, "guesses": result.get("guesses", [])}), 200
 
     english = result["english"]
     already = any(
@@ -210,6 +210,7 @@ def detect():
         "source": result["source"],
         "fingerspelling": result["fingerspelling"],
         "alreadyInDeck": already,
+        "guesses": result.get("guesses", []),
     }), 200
 
 
@@ -223,7 +224,7 @@ def quiz_start():
     mode = request.args.get("mode") or (request.get_json(silent=True) or {}).get("mode")
     if not mode:
         return jsonify({"error": "missing_mode"}), 400
-    result, err = start_quiz(student, mode)
+    result, err = start_quiz(student, mode, valid_lang(request.args.get("lang")))
     if err:
         payload = {"error": err[0]}
         if err[0] == "deck_too_small":
