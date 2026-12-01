@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 tests/
 data/*.db
+data/clip_vision.onnx
 static/*.mp4
 server.log
 nohup.out

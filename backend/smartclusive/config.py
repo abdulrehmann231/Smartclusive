@@ -47,6 +47,12 @@ class Config:
 
     # Object detection
     YOLO_MODEL = os.environ.get("YOLO_MODEL", "yolov8n.pt")
+    # Optional CLIP classifier (python scripts/download_clip.py). Thresholds are provisional.
+    CLIP_MODEL_PATH = os.environ.get("CLIP_MODEL_PATH", os.path.join(DATA_DIR, "clip_vision.onnx"))
+    CLIP_ACCEPT = float(os.environ.get("CLIP_ACCEPT", "0.45"))
+    CLIP_SUGGEST = float(os.environ.get("CLIP_SUGGEST", "0.15"))
+    # CLIP only knows the classroom words, so a sure YOLO result (any COCO object) wins.
+    YOLO_SURE = float(os.environ.get("YOLO_SURE", "0.6"))
     # Ignore weak guesses; the learner can pick the word instead.
     DETECT_MIN_CONFIDENCE = float(os.environ.get("DETECT_MIN_CONFIDENCE", "0.35"))
     # If the real detector cannot find anything, return demo detections only when explicitly enabled.

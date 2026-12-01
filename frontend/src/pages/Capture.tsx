@@ -24,6 +24,7 @@ export function Capture() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const [picking, setPicking] = useState(false)
+  const [suggestions, setSuggestions] = useState<string[]>([])
   const [luma, setLuma] = useState<number | null>(null)
 
   function reset() {
@@ -33,6 +34,7 @@ export function Capture() {
     setDeckMsg('')
     setError('')
     setPicking(false)
+    setSuggestions([])
   }
 
   function takePhoto() {
@@ -58,6 +60,7 @@ export function Capture() {
       const blob = await dataUrlToBlob(photo)
       const res = tidyDetection(await api.detect(blob))
       setResult(res)
+      setSuggestions((res.guesses ?? []).map((g) => g.english))
       setStep(res.detected ? 'detected' : 'notfound')
     } catch {
       setError(t('cap.errDetect'))
@@ -70,6 +73,9 @@ export function Capture() {
     setPicking(false)
     setStep('detected')
   }
+
+  // After a manual choice `result` has no guesses, so remember them for "Not this?".
+  const guesses = suggestions.filter((g) => g !== result?.english)
 
   async function onSigned() {
     if (!result?.detected) return
@@ -144,7 +150,7 @@ export function Capture() {
               <p className="muted">{t('cap.notClassifiedHint')}</p>
               <button className="btn btn--ghost" onClick={reset}>{t('cap.retake')}</button>
             </div>
-            <ObjectPicker onPick={choose} />
+            <ObjectPicker onPick={choose} suggestions={guesses} />
           </div>
         )}
 
@@ -184,7 +190,7 @@ export function Capture() {
               <button className="btn btn--ghost" onClick={reset}>{t('cap.retake')}</button>
             </div>
           </div>
-          {picking && <ObjectPicker onPick={choose} />}
+          {picking && <ObjectPicker onPick={choose} suggestions={guesses} />}
           </div>
         )}
 

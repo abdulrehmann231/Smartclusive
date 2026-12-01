@@ -52,7 +52,8 @@ export interface GuessResult {
 
 export interface DetectResult {
   detected: boolean
-  box?: { x: number; y: number; w: number; h: number }
+  box?: { x: number; y: number; w: number; h: number } | null
+  guesses?: { english: string; indonesian: string; score: number }[] // classroom words, best first
   english?: string
   indonesian?: string
   source?: 'dictionary' | 'translated'

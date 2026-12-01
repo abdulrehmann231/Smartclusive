@@ -166,7 +166,7 @@ def detect():
     image_bytes = file.read()
     result = detect_object(image_bytes)
     if not result.get("detected"):
-        return jsonify({"detected": False}), 200
+        return jsonify({"detected": False, "guesses": result.get("guesses", [])}), 200
 
     english = result["english"]
     already = any(
@@ -181,6 +181,7 @@ def detect():
         "source": result["source"],
         "fingerspelling": result["fingerspelling"],
         "alreadyInDeck": already,
+        "guesses": result.get("guesses", []),
     }), 200
 
 

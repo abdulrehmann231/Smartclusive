@@ -105,6 +105,7 @@ const DICT: Dict = {
   'cap.reviewTitle': { id: 'Pakai foto ini?', en: 'Use this photo?' },
   'cap.usePhoto': { id: 'Ya, pakai', en: 'Yes, use it' },
   'cap.boxHint': { id: 'Letakkan benda di dalam kotak', en: 'Put the object inside the box' },
+  'cap.suggest': { id: 'Apakah ini…', en: 'Is it…' },
   'cap.search': { id: 'Cari benda…', en: 'Search objects…' },
   'cap.noMatch': { id: 'Benda itu belum ada di daftar.', en: 'That object is not in the list yet.' },
   'cap.dark': { id: 'Terlalu gelap untuk difoto. Cari tempat yang lebih terang.', en: 'Too dark for a photo. Find a brighter spot.' },

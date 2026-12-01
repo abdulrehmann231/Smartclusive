@@ -46,9 +46,12 @@ export function searchWords(query: string) {
   return CLASSROOM_WORDS.filter(w => w.indonesian.includes(q) || w.english.includes(q))
 }
 
+const known = (result: DetectResult) =>
+  (result.guesses ?? []).filter(g => CLASSROOM_WORDS.some(w => w.english === g.english))
+
 /** Hides "person" and tidies translations such as "(Orang)". */
 export function tidyDetection(result: DetectResult): DetectResult {
-  if (!result.detected || result.english?.toLowerCase() === 'person') return { detected: false }
+  if (!result.detected || result.english?.toLowerCase() === 'person') return { detected: false, guesses: known(result) }
   const indonesian = (result.indonesian ?? '').replace(/[()[\]{}".;:!?]/g, ' ').replace(/\s+/g, ' ').trim()
   return { ...result, indonesian: indonesian || result.english }
 }

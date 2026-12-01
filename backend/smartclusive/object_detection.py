@@ -3,6 +3,7 @@ import os
 import random
 from typing import Optional, Tuple
 
+from smartclusive.clip_classifier import confident, guess_objects
 from smartclusive.config import Config
 from smartclusive.dictionary import get_dictionary
 from smartclusive.images import fingerspelling_for, word_image
@@ -91,6 +92,23 @@ def _demo_detection() -> Optional[Tuple[str, float, dict]]:
 def detect_object(image_bytes: bytes) -> dict:
     result = _best_yolo_detection(image_bytes)
     source = "dictionary"
+    guesses = guess_objects(image_bytes)
+    if result is None or result[1] < Config.YOLO_SURE:
+        best = confident(guesses)
+        if best:
+            return {
+                "detected": True,
+                "box": None,
+                "english": best["english"],
+                "indonesian": best["indonesian"],
+                "source": "dictionary",
+                "confidence": best["score"],
+                "fingerspelling": fingerspelling_for(best["english"]),
+                "guesses": guesses,
+            }
+        if guesses:
+            # Unsure: let the learner choose instead of showing a weak YOLO label.
+            return {"detected": False, "guesses": guesses}
     if result is None:
         result = _demo_detection()
         source = "demo" if result else None
@@ -120,4 +138,5 @@ def detect_object(image_bytes: bytes) -> dict:
         "confidence": round(confidence, 3),
         "fingerspelling": fingerspelling_for(english),
         "image": image,
+        "guesses": guesses,
     }
