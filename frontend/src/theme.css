@@ -881,3 +881,16 @@ a.dact:hover { transform: translateY(-4px); border-color: var(--edge); text-deco
 }
 .dhero h1 { text-wrap: balance; }
 @media (max-width: 760px) { .dhero h1 { font-size: clamp(20px, 6.1vw, 28px); } }
+
+/* ---------------- Choose the photographed object ---------------- */
+.camera.camera--photo { max-height: none; margin-bottom: 12px; }
+.page--mid .camera.camera--photo { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+.page--mid .camera.camera--photo img { max-height: calc(100vh - 380px); min-height: 160px; width: auto; max-width: 100%; object-fit: contain; }
+.page--mid .center > .thumb { max-height: 180px; width: auto; max-width: 100%; margin: 0 auto 12px; }
+.pick { margin-top: 18px; text-align: left; }
+.pick__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.pick__item { display: flex; align-items: center; gap: 8px; padding: 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface);
+  color: var(--ink); font: 700 14px var(--font-body); text-transform: capitalize; cursor: pointer; text-align: left; }
+.pick__item span { font-size: 22px; }
+.pick__item:hover { border-color: var(--brand); }
+.pick__grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }

@@ -47,6 +47,8 @@ class Config:
 
     # Object detection
     YOLO_MODEL = os.environ.get("YOLO_MODEL", "yolov8n.pt")
+    # Ignore weak guesses; the learner can pick the word instead.
+    DETECT_MIN_CONFIDENCE = float(os.environ.get("DETECT_MIN_CONFIDENCE", "0.35"))
     # If the real detector cannot find anything, return demo detections only when explicitly enabled.
     # The default is false so users see an honest "not classified" message instead of a fake label.
     DETECT_DEMO_FALLBACK = os.environ.get("DETECT_DEMO_FALLBACK", "0") == "1"

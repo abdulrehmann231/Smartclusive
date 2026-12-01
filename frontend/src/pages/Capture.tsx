@@ -3,6 +3,7 @@ import { api } from '../api/client'
 import type { DetectResult } from '../api/types'
 import { useI18n } from '../store/i18n'
 import { DEMO_MODE } from '../config'
+import { CLASSROOM_WORDS, chosenWord, tidyDetection } from '../services/classroomWords'
 import { Alert } from '../components/StateViews'
 import { CameraView } from '../components/CameraView'
 import { FingerspellReference } from '../components/FingerspellReference'
@@ -19,6 +20,7 @@ export function Capture() {
   const [deckMsg, setDeckMsg] = useState('')
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
+  const [picking, setPicking] = useState(false)
 
   function reset() {
     setStep('camera')
@@ -26,6 +28,7 @@ export function Capture() {
     setResult(null)
     setDeckMsg('')
     setError('')
+    setPicking(false)
   }
 
   function takePhoto() {
@@ -43,7 +46,7 @@ export function Capture() {
     setStep('detecting')
     try {
       const blob = await dataUrlToBlob(dataUrl)
-      const res = await api.detect(blob)
+      const res = tidyDetection(await api.detect(blob))
       setResult(res)
       setStep(res.detected ? 'detected' : 'notfound')
     } catch {
@@ -51,6 +54,25 @@ export function Capture() {
       setStep('camera')
     }
   }
+
+  function choose(english: string) {
+    setResult(chosenWord(english))
+    setPicking(false)
+    setStep('detected')
+  }
+
+  const picker = (
+    <div className="pick">
+      <div className="card__title">{t('cap.pickTitle')}</div>
+      <div className="pick__grid">
+        {CLASSROOM_WORDS.map((w) => (
+          <button type="button" key={w.english} className="pick__item" onClick={() => choose(w.english)}>
+            <span aria-hidden="true">{w.emoji}</span>{w.indonesian}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 
   async function onSigned() {
     if (!result?.detected) return
@@ -99,13 +121,14 @@ export function Capture() {
             <p className="muted" style={{ maxWidth: 320, margin: '12px auto 20px' }}>
               {t('cap.notClassifiedHint')}
             </p>
-            <button className="btn btn--primary" onClick={reset}>{t('cap.retake')}</button>
+            <button className="btn btn--ghost" onClick={reset}>{t('cap.retake')}</button>
+            {picker}
           </div>
         )}
 
         {step === 'detected' && result?.detected && (
           <>
-            <div className="camera camera--photo" style={{ marginBottom: 12 }}>
+            <div className="camera camera--photo">
               {photo && <img src={photo} alt="objek" />}
               {result.box && (
                 <div
@@ -134,8 +157,10 @@ export function Capture() {
 
             <div className="row mt">
               <button className="btn btn--primary" onClick={() => setStep('sign')}>{t('cap.continueSign')}</button>
+              <button className="btn btn--ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>{t('cap.notThis')}</button>
               <button className="btn btn--ghost" onClick={reset}>{t('cap.retake')}</button>
             </div>
+            {picking && picker}
           </>
         )}
 
