@@ -11,6 +11,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string) => Promise<void>
   requestPasswordReset: (email: string) => Promise<void>
+  verifyResetCode: (email: string, code: string) => Promise<void>
   resetPassword: (email: string, code: string, password: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -72,6 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async requestPasswordReset(email) {
         await api.requestPasswordReset(email)
+      },
+      async verifyResetCode(email, code) {
+        await api.verifyResetCode(email, code)
       },
       async resetPassword(email, code, password) {
         const res = await api.resetPassword(email, code, password)

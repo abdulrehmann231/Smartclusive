@@ -139,6 +139,7 @@ export const demoApi = {
   register: (_n: string, _e: string, _p: string): Promise<AuthResult> => notAvailable(),
   login: (_e: string, _p: string): Promise<AuthResult> => notAvailable(),
   requestPasswordReset: (_e: string): Promise<{ ok: boolean }> => notAvailable(),
+  verifyResetCode: (_e: string, _c: string): Promise<{ ok: boolean }> => notAvailable(),
   resetPassword: (_e: string, _c: string, _p: string): Promise<AuthResult> => notAvailable(),
   logout: async (): Promise<void> => {},
   me: async (): Promise<{ student: Student }> => ({ student: DEMO_STUDENT }),

@@ -136,12 +136,39 @@ export function Register() {
 
 const RESEND_SECONDS = 60
 
+type ResetStep = 'email' | 'code' | 'password'
+const RESET_STEPS: ResetStep[] = ['email', 'code', 'password']
+const STEP_LABEL: Record<ResetStep, string> = {
+  email: 'auth.forgot.stepEmail',
+  code: 'auth.forgot.stepCode',
+  password: 'auth.forgot.stepPassword',
+}
+
+function ResetProgress({ step }: { step: ResetStep }) {
+  const { t } = useI18n()
+  const current = RESET_STEPS.indexOf(step)
+  return (
+    <ol className="reset-steps" aria-label={t('auth.forgot.title')}>
+      {RESET_STEPS.map((s, i) => (
+        <li
+          key={s}
+          className={'reset-steps__item' + (i < current ? ' is-done' : i === current ? ' is-active' : '')}
+          aria-current={i === current ? 'step' : undefined}
+        >
+          <span className="reset-steps__dot">{i < current ? '✓' : i + 1}</span>
+          <span className="reset-steps__label">{t(STEP_LABEL[s])}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 export function ForgotPassword() {
-  const { requestPasswordReset, resetPassword } = useAuth()
+  const { requestPasswordReset, verifyResetCode, resetPassword } = useAuth()
   const { t } = useI18n()
   const navigate = useNavigate()
 
-  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [step, setStep] = useState<ResetStep>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
@@ -157,9 +184,10 @@ export function ForgotPassword() {
     return () => window.clearTimeout(id)
   }, [wait])
 
-  function sendError(err: any) {
-    if (err?.error === 'email_unavailable') setFormError(t('auth.errEmailUnavailable'))
-    else setFormError(t('auth.errGeneric'))
+  function goTo(next: ResetStep) {
+    setStep(next)
+    setErrors({})
+    setFormError('')
   }
 
   async function sendCode(ev?: React.FormEvent) {
@@ -173,36 +201,57 @@ export function ForgotPassword() {
     setBusy(true)
     try {
       await requestPasswordReset(email.trim())
-      setStep('code')
+      setCode('')
+      goTo('code')
       setWait(RESEND_SECONDS)
     } catch (err: any) {
-      sendError(err)
+      if (err?.error === 'email_unavailable') setFormError(t('auth.errEmailUnavailable'))
+      else setFormError(t('auth.errGeneric'))
     } finally {
       setBusy(false)
     }
   }
 
-  function validate() {
+  async function checkCode(ev: React.FormEvent) {
+    ev.preventDefault()
+    setFormError('')
+    if (!/^\d{6}$/.test(code)) {
+      setErrors({ code: t('auth.errCode') })
+      return
+    }
+    setErrors({})
+    setBusy(true)
+    try {
+      await verifyResetCode(email.trim(), code)
+      goTo('password')
+    } catch (err: any) {
+      if (err?.error === 'invalid_code') setFormError(t('auth.errCodeInvalid'))
+      else setFormError(t('auth.errGeneric'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function savePassword(ev: React.FormEvent) {
+    ev.preventDefault()
+    setFormError('')
     const e: typeof errors = {}
-    if (!/^\d{6}$/.test(code.trim())) e.code = t('auth.errCode')
     if (!password) e.password = t('auth.errPassword')
     else if (password.length < 6) e.password = t('auth.errPasswordShort')
     if (confirm !== password) e.confirm = t('auth.errPasswordMismatch')
     setErrors(e)
-    return Object.keys(e).length === 0
-  }
-
-  async function onReset(ev: React.FormEvent) {
-    ev.preventDefault()
-    setFormError('')
-    if (!validate()) return
+    if (Object.keys(e).length) return
     setBusy(true)
     try {
-      await resetPassword(email.trim(), code.trim(), password)
+      await resetPassword(email.trim(), code, password)
       navigate('/', { replace: true })
     } catch (err: any) {
-      if (err?.error === 'invalid_code') setFormError(t('auth.errCodeInvalid'))
-      else if (err?.error === 'weak_password') setFormError(t('auth.errPasswordShort'))
+      if (err?.error === 'invalid_code') {
+        // Expired while typing: go back so the learner can ask for a new code.
+        setCode('')
+        goTo('code')
+        setFormError(t('auth.errCodeInvalid'))
+      } else if (err?.error === 'weak_password') setFormError(t('auth.errPasswordShort'))
       else setFormError(t('auth.errGeneric'))
     } finally {
       setBusy(false)
@@ -216,10 +265,12 @@ export function ForgotPassword() {
           <Mascot size={92} float />
         </div>
         <h1 style={{ marginBottom: 4 }}>{t('auth.forgot.title')}</h1>
-        <p className="muted">{t('auth.forgot.subtitle')}</p>
+        {step === 'email' && <p className="muted">{t('auth.forgot.subtitle')}</p>}
       </div>
 
-      {step === 'email' ? (
+      <ResetProgress step={step} />
+
+      {step === 'email' && (
         <form className="card card--pad-lg" onSubmit={sendCode} noValidate>
           {formError && <Alert kind="error">{formError}</Alert>}
 
@@ -229,6 +280,7 @@ export function ForgotPassword() {
               id="fp-email"
               type="email"
               autoComplete="email"
+              autoFocus
               className={'input' + (errors.email ? ' input--error' : '')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -245,8 +297,10 @@ export function ForgotPassword() {
             <Link to="/login">{t('auth.backToSignin')}</Link>
           </p>
         </form>
-      ) : (
-        <form className="card card--pad-lg" onSubmit={onReset} noValidate>
+      )}
+
+      {step === 'code' && (
+        <form className="card card--pad-lg" onSubmit={checkCode} noValidate>
           {formError ? (
             <Alert kind="error">{formError}</Alert>
           ) : (
@@ -259,14 +313,43 @@ export function ForgotPassword() {
               id="fp-code"
               inputMode="numeric"
               autoComplete="one-time-code"
+              autoFocus
               maxLength={6}
-              className={'input' + (errors.code ? ' input--error' : '')}
+              className={'input input--code' + (errors.code ? ' input--error' : '')}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="123456"
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="••••••"
             />
             {errors.code && <div className="field__error">{errors.code}</div>}
           </div>
+
+          <button className="btn btn--primary btn--block mt" disabled={busy}>
+            {busy ? t('auth.processing') : t('auth.forgot.checkBtn')}
+          </button>
+
+          <p className="center mt muted" style={{ fontSize: 14 }}>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              disabled={busy || wait > 0}
+              onClick={() => sendCode()}
+            >
+              {wait > 0 ? t('auth.forgot.resendIn', { s: wait }) : t('auth.forgot.resend')}
+            </button>{' '}
+            <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => goTo('email')}>
+              {t('auth.forgot.changeEmail')}
+            </button>
+          </p>
+        </form>
+      )}
+
+      {step === 'password' && (
+        <form className="card card--pad-lg" onSubmit={savePassword} noValidate>
+          {formError ? (
+            <Alert kind="error">{formError}</Alert>
+          ) : (
+            <Alert kind="success">{t('auth.forgot.codeOk')}</Alert>
+          )}
 
           <div className="field">
             <label htmlFor="fp-password">{t('auth.newPassword')}</label>
@@ -274,6 +357,7 @@ export function ForgotPassword() {
               id="fp-password"
               type="password"
               autoComplete="new-password"
+              autoFocus
               className={'input' + (errors.password ? ' input--error' : '')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -299,32 +383,6 @@ export function ForgotPassword() {
           <button className="btn btn--primary btn--block mt" disabled={busy}>
             {busy ? t('auth.processing') : t('auth.forgot.btn')}
           </button>
-
-          <p className="center mt muted" style={{ fontSize: 14 }}>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              disabled={busy || wait > 0}
-              onClick={() => sendCode()}
-            >
-              {wait > 0 ? t('auth.forgot.resendIn', { s: wait }) : t('auth.forgot.resend')}
-            </button>{' '}
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              disabled={busy}
-              onClick={() => {
-                setStep('email')
-                setCode('')
-                setFormError('')
-              }}
-            >
-              {t('auth.forgot.changeEmail')}
-            </button>
-          </p>
-          <p className="center muted" style={{ fontSize: 14 }}>
-            <Link to="/login">{t('auth.backToSignin')}</Link>
-          </p>
         </form>
       )}
     </div>

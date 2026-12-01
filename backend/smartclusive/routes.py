@@ -12,6 +12,7 @@ from smartclusive.auth_service import (
     request_password_reset,
     require_student,
     reset_password,
+    verify_reset_code,
 )
 from smartclusive.config import Config
 from smartclusive.deck_service import add_to_deck, eligible_words, get_deck
@@ -69,6 +70,18 @@ def forgot_password_route():
         return jsonify({"error": "email_unavailable"}), 503
     request_password_reset(email)
     # Same reply whether or not the email is registered.
+    return jsonify({"ok": True}), 200
+
+
+@api_bp.route("/auth/verify-reset-code", methods=["POST"])
+def verify_reset_code_route():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip()
+    code = str(data.get("code", "")).strip()
+    if not email or not code:
+        return jsonify({"error": "missing_fields"}), 400
+    if not verify_reset_code(email, code):
+        return jsonify({"error": "invalid_code"}), 400
     return jsonify({"ok": True}), 200
 
 

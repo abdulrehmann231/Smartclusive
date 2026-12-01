@@ -300,6 +300,16 @@ h1, h2, h3 {
 }
 .input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-100); }
 .input--error { border-color: var(--danger); }
+.input--code { text-align: center; font-size: 26px; font-weight: 800; letter-spacing: 10px; font-variant-numeric: tabular-nums; }
+
+/* Forgot password: email -> code -> new password */
+.reset-steps { display: flex; justify-content: center; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
+.reset-steps__item { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink-soft); opacity: .6; }
+.reset-steps__item + .reset-steps__item::before { content: ''; width: 18px; height: 2px; background: var(--brand-100); margin-right: 2px; }
+.reset-steps__dot { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-100); color: var(--brand-700); font-size: 12px; }
+.reset-steps__item.is-active, .reset-steps__item.is-done { opacity: 1; }
+.reset-steps__item.is-active { color: var(--brand-700); }
+.reset-steps__item.is-active .reset-steps__dot, .reset-steps__item.is-done .reset-steps__dot { background: var(--brand-600); color: #fff; }
 .field__error { color: var(--danger); font-size: 13px; margin-top: 6px; font-weight: 600; }
 
 /* ---------------- Badges / pills ---------------- */
