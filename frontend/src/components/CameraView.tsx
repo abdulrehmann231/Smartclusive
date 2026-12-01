@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../store/i18n'
 import { DEMO_MODE } from '../config'
+import { boxCrop } from '../services/boxCrop'
 
 // Signing frames are classified on this device.
 const SIGN_FRAME_MAX_SIDE = 640
@@ -31,6 +32,8 @@ interface Props {
   facing?: 'user' | 'environment'
   canFlip?: boolean
   square?: boolean
+  // Keep only the centered square guide, as a fraction of the shorter side.
+  cropBox?: number
   hands?: { x: number; y: number }[][]
   handsFrame?: [number, number]
   handsOk?: boolean
@@ -40,7 +43,7 @@ interface Props {
 
 // Live camera with explicit permission gating + graceful fallbacks
 // (fingerspelling-recognition spec: no capture until consent).
-export function CameraView({ active = true, box, boxLabel, onCapture, captureSignal, overlay, signing = false, onCaptureError, facing: initialFacing = 'user', canFlip = false, square = false, onReadyChange, onLuma, hands, handsFrame = [4, 3], handsOk = false }: Props) {
+export function CameraView({ active = true, box, boxLabel, onCapture, captureSignal, overlay, signing = false, onCaptureError, facing: initialFacing = 'user', canFlip = false, square = false, cropBox, onReadyChange, onLuma, hands, handsFrame = [4, 3], handsOk = false }: Props) {
   const { t } = useI18n()
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -66,7 +69,7 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
     // Phones often cannot open a second camera while the first is held.
     streamRef.current?.getTracks().forEach((track) => track.stop())
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing }, audio: false })
+      const stream = await navigator.mediaDevices.getUserMedia({ video: cropBox ? { facingMode: nextFacing, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: nextFacing }, audio: false })
       if (requestId !== cameraRequestRef.current) {
         stream.getTracks().forEach((track) => track.stop())
         return
@@ -152,8 +155,10 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
     const sourceW = v?.videoWidth || 640
     const sourceH = v?.videoHeight || 480
     const scale = signing ? Math.min(1, SIGN_FRAME_MAX_SIDE / Math.max(sourceW, sourceH)) : 1
-    const w = Math.round(sourceW * scale)
-    const h = Math.round(sourceH * scale)
+    const crop = cropBox && v?.clientWidth && v.clientHeight
+      ? boxCrop(sourceW, sourceH, v.clientWidth, v.clientHeight, cropBox) : null
+    const w = Math.round(crop ? crop.side : sourceW * scale)
+    const h = Math.round(crop ? crop.side : sourceH * scale)
     canvas.width = w
     canvas.height = h
     const ctx = canvas.getContext('2d')
@@ -162,7 +167,8 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
       return
     }
     if (v && ctx && perm === 'granted' && v.videoWidth) {
-      ctx.drawImage(v, 0, 0, w, h)
+      if (crop) ctx.drawImage(v, crop.x, crop.y, crop.side, crop.side, 0, 0, w, h)
+      else ctx.drawImage(v, 0, 0, w, h)
       onCapture(canvas.toDataURL('image/jpeg', signing ? SIGN_FRAME_JPEG_QUALITY : 0.9))
     } else if (!DEMO_MODE) {
       onCaptureError?.()

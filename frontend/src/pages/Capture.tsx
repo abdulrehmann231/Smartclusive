@@ -10,6 +10,8 @@ import { CameraView } from '../components/CameraView'
 import { FingerspellReference } from '../components/FingerspellReference'
 import { SignPad } from '../components/SignPad'
 
+const BOX = 0.8 // guide side relative to the camera view
+
 type Step = 'intro' | 'camera' | 'review' | 'detecting' | 'notfound' | 'detected' | 'sign' | 'done'
 
 export function Capture() {
@@ -120,7 +122,9 @@ export function Capture() {
 
         {step === 'camera' && (
           <>
-            <CameraView active facing="environment" canFlip onReadyChange={setReady} onLuma={setLuma}
+            <CameraView active facing="environment" cropBox={BOX} overlay={ready && (
+              <div className="cap-box" style={{ height: `${BOX * 100}%` }}><span>{t('cap.boxHint')}</span></div>
+            )} canFlip onReadyChange={setReady} onLuma={setLuma}
               onCapture={onCaptured} onCaptureError={() => setError(t('cam.hintPhoto'))} captureSignal={captureSignal} />
             {error && <Alert kind="error">{error}</Alert>}
             {ready && luma !== null && luma < 60 && (
