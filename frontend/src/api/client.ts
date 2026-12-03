@@ -1,6 +1,7 @@
 import type {
   AuthResult,
   Card,
+  CardRequest,
   DeckWord,
   DetectResult,
   GuessResult,
@@ -118,12 +119,16 @@ const realApi = {
   },
 
   // ---------------- Cards ----------------
-  async nextCard(): Promise<Card> {
-    return request('GET', '/api/cards/next')
+  async nextCard(req: CardRequest = {}): Promise<Card> {
+    const q = new URLSearchParams()
+    if (req.category) q.set('category', req.category)
+    if (req.word) q.set('word', req.word)
+    const qs = q.toString()
+    return request('GET', `/api/cards/next${qs ? `?${qs}` : ''}`)
   },
 
-  async guess(indonesian: string, optionId: string): Promise<GuessResult> {
-    return request('POST', '/api/cards/guess', { indonesian, optionId })
+  async guess(indonesian: string, optionId: string, wordId?: string): Promise<GuessResult> {
+    return request('POST', '/api/cards/guess', { indonesian, optionId, wordId })
   },
 
   // ---------------- Capture ----------------

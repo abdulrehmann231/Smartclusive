@@ -8,7 +8,8 @@ The project layers a gamified learning product on top of computer-vision buildin
 
 ## Features
 
-- Word cards: guess the English meaning of an Indonesian word, reveal picture feedback, then sign the word on camera.
+- Word bank: 500+ words with a picture each, in topics (Public Places, Public Signs, School Things, School Instructions, School Environment, plus the starter words). Browse it at `/words` and open any word to learn it.
+- Word cards: pick a topic, guess the English meaning of an Indonesian word from four picture options, then sign the word on camera. On a laptop the word, options and hand-shape guide sit on the left and the camera on the right, so nothing needs scrolling.
 - Camera object learning: photograph a real-world object, detect it, and learn its English and Indonesian names plus ASL fingerspelling.
 - Sign recognition: real-time ASL letter and number recognition from webcam frames using MediaPipe Hands and a trained landmark classifier.
 - Learner deck: per-student persistent storage of learned words with mastery tracking.
@@ -89,6 +90,19 @@ Replace `backend/static/letters.mp4` and `backend/static/numbers.mp4` with real 
    ```
 
 The frontend runs on port 5173 by default.
+
+### Updating the word bank
+
+The vocabulary comes from `backend/data/vocabulary/SmartClusive-Vocabulary-EN-ID.xlsx`
+(one sheet per topic: No. | English | Bahasa Indonesia). After editing it, give any new
+word a picture in `backend/scripts/vocabulary_emoji.py` and rebuild both copies of the data:
+
+```bash
+python backend/scripts/build_vocabulary.py
+```
+
+This writes `backend/data/dictionary.json`, `backend/data/categories.json` and
+`frontend/src/data/vocabulary.json`.
 
 ### Running Tests
 

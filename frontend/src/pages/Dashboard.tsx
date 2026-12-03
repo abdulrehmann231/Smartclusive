@@ -7,6 +7,8 @@ import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { Loading, ErrorState } from '../components/StateViews'
 import { Mascot } from '../components/Mascot'
+import { WordPic } from '../components/Pic'
+import { CATEGORIES, categoryName, wordsIn } from '../data/vocabulary'
 
 const QUIZ_UNLOCK = 3
 const MASTERED_AT = 4
@@ -39,7 +41,7 @@ interface NextStep {
 
 export function Dashboard() {
   const { student } = useAuth()
-  const { t } = useI18n()
+  const { t, lang: uiLang } = useI18n()
   const lang = useSignLang()
   const [deck, setDeck] = useState<DeckWord[] | null>(null)
   const [error, setError] = useState('')
@@ -170,6 +172,27 @@ export function Dashboard() {
             </div>
           </section>
 
+          <section className="anim-up d2">
+            <div className="row row--between dash-section-head">
+              <h2>{t('dash.topics')}</h2>
+              <Link to="/words">📖 {t('dash.wordBank')} →</Link>
+            </div>
+            <div className="dtopics">
+              {CATEGORIES.map((c) => {
+                const known = new Set(words.map((w) => w.english.toLowerCase()))
+                const done = wordsIn(c.id).filter((w) => known.has(w.english.toLowerCase())).length
+                return (
+                  <Link key={c.id} to={`/learn/cards?cat=${c.id}`} className="dtopic" style={{ '--h': c.hue } as React.CSSProperties}>
+                    <span className="dtopic__icon" aria-hidden="true">{c.emoji}</span>
+                    <b>{categoryName(c, uiLang)}</b>
+                    <span className="cat-card__bar"><i style={{ width: `${(done / c.count) * 100}%` }} /></span>
+                    <small>{t('cat.progress', { a: done, b: c.count })}</small>
+                  </Link>
+                )
+              })}
+            </div>
+          </section>
+
           <section className="anim-up d3">
             <div className="row row--between dash-section-head">
               <h2>{recent.length ? t('dash.recentWords') : t('dash.howTitle')}</h2>
@@ -185,7 +208,7 @@ export function Dashboard() {
               <div className="word-strip">
                 {recent.map((w) => (
                   <Link to="/deck" className="word-tile" key={w.id}>
-                    <img src={w.image} alt={w.english} />
+                    <WordPic english={w.english} image={w.image} size="fill" className="word-tile__pic" />
                     <div className="word-tile__id">{w.indonesian}</div>
                     <div className="word-tile__en">{w.english}</div>
                     <div className="mastery" title={`${w.mastery}/5`}>

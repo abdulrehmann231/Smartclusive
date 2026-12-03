@@ -5,6 +5,7 @@
 import type {
   AuthResult,
   Card,
+  CardRequest,
   DeckWord,
   DetectResult,
   Fingerspelling,
@@ -16,6 +17,7 @@ import type {
   Student,
   Video,
 } from './types'
+import { WORDS, findWord, spellable, type VocabWord } from '../data/vocabulary'
 
 export const DEMO_STUDENT: Student = {
   id: 'demo-student',
@@ -23,41 +25,27 @@ export const DEMO_STUDENT: Student = {
   email: 'demo@smartclusive.app',
 }
 
-// ---------------- Dictionary (copy of backend/data/dictionary.json) ----------------
+// ---------------- Dictionary (the bundled word bank, same as backend/data/dictionary.json) ----------------
 
-interface DictWord {
-  indonesian: string
-  english: string
-  emoji: string
-  hue: number
-  distractors: string[]
-}
+type DictWord = VocabWord
 
-const DICTIONARY: DictWord[] = [
-  { indonesian: 'kucing', english: 'cat', emoji: '🐱', hue: 30, distractors: ['dog', 'cow', 'bag'] },
-  { indonesian: 'anjing', english: 'dog', emoji: '🐶', hue: 20, distractors: ['cat', 'cow', 'apple'] },
-  { indonesian: 'sapi', english: 'cow', emoji: '🐮', hue: 90, distractors: ['cat', 'dog', 'apple'] },
-  { indonesian: 'mobil', english: 'car', emoji: '🚗', hue: 210, distractors: ['book', 'bag', 'clock'] },
-  { indonesian: 'buku', english: 'book', emoji: '📘', hue: 260, distractors: ['pencil', 'desk', 'bag'] },
-  { indonesian: 'pensil', english: 'pencil', emoji: '✏️', hue: 45, distractors: ['book', 'desk', 'clock'] },
-  { indonesian: 'meja', english: 'desk', emoji: '🪑', hue: 25, distractors: ['book', 'bag', 'clock'] },
-  { indonesian: 'tas', english: 'bag', emoji: '🎒', hue: 340, distractors: ['book', 'pencil', 'clock'] },
-  { indonesian: 'jam', english: 'clock', emoji: '⏰', hue: 0, distractors: ['book', 'car', 'apple'] },
-  { indonesian: 'apel', english: 'apple', emoji: '🍎', hue: 5, distractors: ['cat', 'dog', 'cow'] },
-]
+const DICTIONARY: DictWord[] = WORDS
 
-const byEnglish = (e: string) => DICTIONARY.find((w) => w.english.toLowerCase() === e.toLowerCase())
+const byEnglish = (e: string) => findWord(e)
+const byId = (id: string | undefined) => (id ? DICTIONARY.find((w) => w.id === id) : undefined)
 const byIndonesian = (i: string) => DICTIONARY.find((w) => w.indonesian.toLowerCase() === i.toLowerCase())
 
 // ---------------- Images (port of backend/smartclusive/images.py) ----------------
+
+const escapeXml = (t: string) => t.replace(/[&<>'"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 function svgDataUri(label: string, emoji: string, hue = 199): string {
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='320' height='200'>` +
     `<rect width='320' height='200' fill='hsl(${hue},70%,92%)'/>` +
     `<text x='160' y='96' font-size='72' text-anchor='middle'>${emoji}</text>` +
-    `<text x='160' y='160' font-size='26' font-family='Segoe UI, sans-serif' ` +
-    `font-weight='700' fill='hsl(${hue},45%,35%)' text-anchor='middle'>${label}</text>` +
+    `<text x='160' y='160' font-size='${label.length <= 18 ? 26 : Math.max(12, Math.floor((26 * 18) / label.length))}' font-family='Segoe UI, sans-serif' ` +
+    `font-weight='700' fill='hsl(${hue},45%,35%)' text-anchor='middle'>${escapeXml(label)}</text>` +
     `</svg>`
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
 }
@@ -71,7 +59,7 @@ function aslReferenceImage(ch: string): string {
 const wordImage = (w: DictWord) => svgDataUri(w.english, w.emoji, w.hue)
 
 function fingerspellingFor(word: string): Fingerspelling {
-  const clean = word.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const clean = spellable(word)
   return { word: clean, letters: clean.split('').map((letter) => ({ letter, image: aslReferenceImage(letter) })) }
 }
 
@@ -167,9 +155,21 @@ export const demoApi = {
   },
 
   // ---------------- Cards ----------------
-  async nextCard(): Promise<Card> {
-    const correct = DICTIONARY[Math.floor(Math.random() * DICTIONARY.length)]
-    const distractors = correct.distractors.map(byEnglish).filter((w): w is DictWord => !!w && w !== correct)
+  async nextCard(req: CardRequest = {}): Promise<Card> {
+    const category = req.category && req.category !== 'all' ? req.category : undefined
+    const pool = category ? DICTIONARY.filter((w) => w.category === category) : DICTIONARY
+    if (!pool.length) return Promise.reject({ status: 404, error: 'unknown_category' })
+    const learned = new Set(deck.map((d) => d.english.toLowerCase()))
+    const fresh = pool.filter((w) => !learned.has(w.english.toLowerCase()))
+    const correct = (req.word && byEnglish(req.word)) || sample(fresh.length ? fresh : pool, 1)[0]
+    const starter: Record<string, string[]> = {
+      cat: ['dog', 'cow', 'bag'], dog: ['cat', 'cow', 'apple'], cow: ['cat', 'dog', 'apple'], car: ['book', 'bag', 'clock'],
+      bag: ['book', 'pencil', 'clock'], clock: ['book', 'car', 'apple'], apple: ['cat', 'dog', 'cow'],
+    }
+    const distractors = (starter[correct.english] ?? []).map(byEnglish).filter((w): w is DictWord => !!w)
+    const same = shuffle(DICTIONARY.filter((w) => w.category === correct.category && w !== correct && !distractors.includes(w)
+      && w.indonesian.toLowerCase() !== correct.indonesian.toLowerCase() && w.emoji !== correct.emoji))
+    distractors.push(...same.slice(0, Math.max(0, 3 - distractors.length)))
     while (distractors.length < 3) {
       const other = DICTIONARY[Math.floor(Math.random() * DICTIONARY.length)]
       if (other !== correct && !distractors.includes(other)) distractors.push(other)
@@ -177,17 +177,18 @@ export const demoApi = {
     const options = shuffle([correct, ...distractors.slice(0, 3)]).map((o) => ({
       id: `opt-${o.english}`,
       english: o.english,
+      emoji: o.emoji,
       image: wordImage(o),
     }))
-    return delay({ cardId: rid('card'), indonesian: correct.indonesian, options })
+    return delay({ cardId: rid('card'), wordId: correct.id, category: correct.category, indonesian: correct.indonesian, options })
   },
 
-  async guess(indonesian: string, optionId: string): Promise<GuessResult> {
-    const correct = byIndonesian(indonesian)
+  async guess(indonesian: string, optionId: string, wordId?: string): Promise<GuessResult> {
+    const correct = byId(wordId) ?? byIndonesian(indonesian)
     if (!correct) return Promise.reject({ status: 404, error: 'card_not_found' })
     const guessedEnglish = optionId.replace(/^opt-/, '')
     const guessed = byEnglish(guessedEnglish)
-    const revealedImage = svgDataUri(guessedEnglish, guessed?.emoji ?? '❓', guessed?.hue ?? 0)
+    const revealedImage = svgDataUri(guessed?.english ?? guessedEnglish, guessed?.emoji ?? '❓', guessed?.hue ?? 0)
     if (guessedEnglish.toLowerCase() === correct.english.toLowerCase()) {
       return delay({
         correct: true,
