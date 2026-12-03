@@ -1,0 +1,8 @@
+[
+  {"id": "starter", "english": "Starter Words", "indonesian": "Kata Dasar", "emoji": "🌟", "hue": 45, "count": 7},
+  {"id": "public-places", "english": "Public Places", "indonesian": "Tempat Umum", "emoji": "🏙️", "hue": 205, "count": 100},
+  {"id": "public-signs", "english": "Public Signs", "indonesian": "Rambu & Petunjuk Umum", "emoji": "🪧", "hue": 25, "count": 100},
+  {"id": "school-things", "english": "School Things", "indonesian": "Benda di Sekolah", "emoji": "🎒", "hue": 265, "count": 100},
+  {"id": "school-instructions", "english": "School Instructions", "indonesian": "Instruksi di Sekolah", "emoji": "🧑‍🏫", "hue": 150, "count": 100},
+  {"id": "school-environment", "english": "School Environment", "indonesian": "Lingkungan Sekolah", "emoji": "🏫", "hue": 330, "count": 100}
+]

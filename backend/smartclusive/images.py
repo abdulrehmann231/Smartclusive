@@ -1,4 +1,6 @@
+import html
 import re
+import unicodedata
 import urllib.parse
 
 
@@ -10,12 +12,14 @@ import urllib.parse
 
 def svg_data_uri(label: str, emoji: str, hue: int = 199) -> str:
     """Return a data-URI SVG card matching the frontend mock image style."""
+    # Long phrases ("Line up for the flag ceremony") get a smaller caption so they fit.
+    size = 26 if len(label) <= 18 else max(12, int(26 * 18 / len(label)))
     svg = (
         f"<svg xmlns='http://www.w3.org/2000/svg' width='320' height='200'>"
         f"<rect width='320' height='200' fill='hsl({hue},70%,92%)'/>"
         f"<text x='160' y='96' font-size='72' text-anchor='middle'>{emoji}</text>"
-        f"<text x='160' y='160' font-size='26' font-family='Segoe UI, sans-serif' "
-        f"font-weight='700' fill='hsl({hue},45%,35%)' text-anchor='middle'>{label}</text>"
+        f"<text x='160' y='160' font-size='{size}' font-family='Segoe UI, sans-serif' "
+        f"font-weight='700' fill='hsl({hue},45%,35%)' text-anchor='middle'>{html.escape(label)}</text>"
         f"</svg>"
     )
     return "data:image/svg+xml;utf8," + urllib.parse.quote(svg)
@@ -40,8 +44,14 @@ def word_image(english: str, emoji: str, hue: int) -> str:
     return svg_data_uri(english, emoji, hue)
 
 
+def spelled(word: str) -> str:
+    """The letters and digits to fingerspell: accents dropped ("café" -> "CAFE")."""
+    plain = unicodedata.normalize("NFKD", word).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Z0-9]", "", plain.upper())
+
+
 def fingerspelling_for(word: str) -> dict:
-    clean = re.sub(r"[^A-Z0-9]", "", word.upper())
+    clean = spelled(word)
     return {
         "word": clean,
         "letters": [
