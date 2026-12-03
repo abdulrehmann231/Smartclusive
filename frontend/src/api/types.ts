@@ -44,8 +44,6 @@ export interface Card {
   wordId?: string // identifies the word: several words can share an Indonesian meaning
   category?: string
   indonesian: string
-  emoji?: string // picture of the word, shown next to the Indonesian word
-  hue?: number
   options: CardOption[] // exactly 4
 }
 

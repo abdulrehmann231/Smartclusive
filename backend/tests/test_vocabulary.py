@@ -66,7 +66,6 @@ def test_card_from_a_category(client):
         assert r.status_code == 200
         card = r.get_json()
         assert card["category"] == "public-signs"
-        assert card["emoji"] == get_dictionary().by_id(card["wordId"])["emoji"]
         assert len(card["options"]) == 4
         assert len({o["english"].lower() for o in card["options"]}) == 4
         for o in card["options"]:
