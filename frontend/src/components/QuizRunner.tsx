@@ -15,11 +15,12 @@ interface Props {
   quizId: string
   items: QuizItem[]
   onExit: () => void
+  title?: string
 }
 
 // Iterates quiz items by kind, each verified via SignPad (fingerspelling-recognition),
 // then shows a score summary (sign-quiz spec).
-export function QuizRunner({ quizId, items, onExit }: Props) {
+export function QuizRunner({ quizId, items, onExit, title }: Props) {
   const { t } = useI18n()
   const { student } = useAuth()
   const lang = useSignLang()
@@ -50,7 +51,7 @@ export function QuizRunner({ quizId, items, onExit }: Props) {
       <button className="studio__back" onClick={onExit} aria-label={t('common.cancel')} title={t('common.cancel')}>←</button>
       <span className="studio__cat" style={{ '--h': 45 } as React.CSSProperties}>
         <span aria-hidden="true">🎯</span>
-        <b>{t('quiz.running')}</b>
+        <b>{title ?? t('quiz.running')}</b>
         <small>{t('qr.question', { a: Math.min(idx + 1, items.length), b: items.length })}</small>
       </span>
       <div className="quiz-dots" aria-hidden="true">

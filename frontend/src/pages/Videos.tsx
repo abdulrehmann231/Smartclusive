@@ -7,6 +7,7 @@ import { useSignLang } from '../store/signLang'
 import { Loading, ErrorState, Alert } from '../components/StateViews'
 import { VideoPlayer } from '../components/VideoPlayer'
 import { QuizRunner } from '../components/QuizRunner'
+import { Pic } from '../components/Pic'
 
 // Every current lesson teaches ASL; BISINDO lessons are recognized by title.
 const isBisindo = (v: Video) => /bisindo/i.test(v.title)
@@ -34,31 +35,29 @@ export function Videos() {
 
   if (quiz) {
     return (
-      <div className="page page--split">
-        <div className="page-head">
-          <div className="eyebrow">{t('vid.quizEyebrow')}</div>
-          <h1>{quiz.forTitle}</h1>
-        </div>
-        <div className="card card--pad-lg">
-          <QuizRunner
-            quizId={quiz.quizId}
-            items={quiz.items}
-            onExit={() => {
-              setQuiz(null)
-              load()
-            }}
-          />
-        </div>
+      <div className="page studio-page">
+        <QuizRunner
+          quizId={quiz.quizId}
+          items={quiz.items}
+          title={`${t('vid.quizEyebrow')} · ${quiz.forTitle}`}
+          onExit={() => {
+            setQuiz(null)
+            load()
+          }}
+        />
       </div>
     )
   }
 
   return (
     <div className="page">
-      <div className="page-head">
-        <div className="eyebrow">{t('vid.eyebrow')}</div>
-        <h1>{t('vid.title', { lang: lang.toUpperCase() })}</h1>
-        {!!videos?.length && <p>{t('vid.lead')}</p>}
+      <div className="page-head page-head--pic">
+        <Pic emoji="🎬" hue={330} size="lg" />
+        <div>
+          <div className="eyebrow">{t('vid.eyebrow')}</div>
+          <h1>{t('vid.title', { lang: lang.toUpperCase() })}</h1>
+          {!!videos?.length && <p>{t('vid.lead')}</p>}
+        </div>
       </div>
 
       {error ? (

@@ -1394,3 +1394,4 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
 .ask__sub { color: #f8e919; }
 .choice__key--0 { background: #d4f0fc; color: #0a5d86; } .choice__key--1 { background: #e6ebfa; color: #172983; }
 .choice__key--2 { background: #fdf8c8; color: #5a5200; }
+.studio__cat b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
