@@ -7,8 +7,10 @@ type Dict = Record<string, { id: string; en: string }>
 // UI chrome strings. Word/content data still comes from the API in both languages.
 const DICT: Dict = {
   // Nav
-  'nav.hook': { id: '“Sign It, Spell It, Learn It”', en: '“Sign It, Spell It, Learn It”' },
-  'nav.tag': { id: 'Fun English through {sign}', en: 'Fun English through {sign}' },
+  'nav.hook': { id: 'Isyaratkan, Eja, Pelajari.', en: 'Sign It, Spell It, Learn It.' },
+  'nav.tag': { id: 'Bahasa Inggris yang Menyenangkan melalui {sign}', en: 'Fun English through {sign}' },
+  'sign.bisindo': { id: 'Bahasa Isyarat Indonesia (BISINDO)', en: 'Indonesian Sign Language (BISINDO)' },
+  'sign.asl': { id: 'Bahasa Isyarat Amerika (ASL)', en: 'American Sign Language (ASL)' },
   'nav.home': { id: 'Beranda', en: 'Home' },
   'nav.cards': { id: 'Kartu Kata', en: 'Word Cards' },
   'nav.camera': { id: 'Kamera', en: 'Camera' },
@@ -347,7 +349,7 @@ const DICT: Dict = {
   },
 
   // Footer
-  'footer.copy': { id: '© 2026 Smart Clusive · Fun English through {sign}', en: '© 2026 Smart Clusive · Fun English through {sign}' },
+  'footer.copy': { id: '© 2026 Smart Clusive · Bahasa Inggris yang Menyenangkan melalui {sign}', en: '© 2026 Smart Clusive · Fun English through {sign}' },
   'footer.tag': { id: 'Membuka akses ke dunia Tuli 🤟', en: 'Opening access to the Deaf world 🤟' },
 
   // Landing (public, pre-login)

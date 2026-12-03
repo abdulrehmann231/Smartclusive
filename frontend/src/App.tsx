@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, RequireAuth, useAuth } from './store/auth'
 import { I18nProvider, useI18n } from './store/i18n'
-import { SIGN_NAME, useSignLang } from './store/signLang'
+import { useSignLang } from './store/signLang'
 import { ThemeProvider } from './store/theme'
 import { Nav } from './components/Nav'
 import { ForgotPassword, Login, Register } from './pages/Auth'
@@ -20,14 +20,14 @@ const BisindoTest = lazy(() => import('./pages/BisindoTest'))
 function Shell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n()
   const lang = useSignLang()
-  useEffect(() => { document.title = `Smart Clusive — ${t('nav.tag', { sign: SIGN_NAME[lang] })}` }, [lang, t])
+  useEffect(() => { document.title = `Smart Clusive — ${t('nav.tag', { sign: t(`sign.${lang}`) })}` }, [lang, t])
   return (
     <div className="app">
       <Nav />
       {children}
       <footer className="footer">
         <div className="footer__inner">
-          <span>{t('footer.copy', { sign: SIGN_NAME[lang] })}</span>
+          <span>{t('footer.copy', { sign: t(`sign.${lang}`) })}</span>
           <span>{t('footer.tag')}</span>
         </div>
       </footer>

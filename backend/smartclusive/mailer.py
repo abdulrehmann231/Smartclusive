@@ -13,10 +13,15 @@ def mail_configured() -> bool:
     return bool(Config.MAIL_USER and Config.MAIL_APP_PASSWORD)
 
 
-BRAND = "#7c3aed"
-BRAND_LIGHT = "#f5f0ff"
-INK = "#2a1a40"
-INK_SOFT = "#5b4a72"
+# Deaf Flag colors, matching frontend/src/theme.css.
+BRAND = "#0072ad"  # turquoise, darkened for readable text
+BRAND_DARK = "#172983"  # dark blue
+TURQUOISE = "#009ee0"
+YELLOW = "#f8e919"
+BRAND_LIGHT = "#e8f7fd"
+LINE = "#c8ebfa"
+INK = "#13204f"
+INK_SOFT = "#3e4a73"
 
 
 def _reset_text(name: str, code: str, minutes: int) -> str:
@@ -43,15 +48,15 @@ def _reset_html(name: str, code: str, minutes: int) -> str:
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
        style="max-width:480px;background:#ffffff;border-radius:20px;overflow:hidden;
               font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:{INK};">
-  <tr><td style="background:{BRAND};padding:22px 28px;text-align:center;">
+  <tr><td style="background:{BRAND_DARK};border-bottom:6px solid {YELLOW};padding:22px 28px;text-align:center;">
     <div style="font-size:24px;font-weight:800;color:#ffffff;letter-spacing:.3px;">Smartclusive</div>
-    <div style="font-size:13px;color:#e9ddff;margin-top:4px;">Atur ulang kata sandi &middot; Password reset</div>
+    <div style="font-size:13px;color:#c8ebfa;margin-top:4px;">Atur ulang kata sandi &middot; Password reset</div>
   </td></tr>
   <tr><td style="padding:28px 28px 8px;">
     <p style="margin:0 0 12px;font-size:17px;font-weight:700;">Halo {name} 👋</p>
     <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:{INK_SOFT};">
       Masukkan kode ini di halaman Smartclusive untuk membuat kata sandi baru.</p>
-    <div style="background:{BRAND_LIGHT};border:2px dashed {BRAND};border-radius:16px;padding:18px 8px;text-align:center;">
+    <div style="background:{BRAND_LIGHT};border:2px dashed {TURQUOISE};border-radius:16px;padding:18px 8px;text-align:center;">
       <div style="font-size:36px;font-weight:800;letter-spacing:10px;padding-left:10px;color:{BRAND};
                   font-family:'SFMono-Regular',Consolas,'Courier New',monospace;">{code}</div>
     </div>
@@ -63,7 +68,7 @@ def _reset_html(name: str, code: str, minutes: int) -> str:
       Tidak meminta kode ini? Abaikan saja email ini. Kata sandimu tidak berubah.</p>
   </td></tr>
   <tr><td style="padding:20px 28px 26px;">
-    <hr style="border:none;border-top:1px solid #ede4ff;margin:0 0 16px;">
+    <hr style="border:none;border-top:1px solid {LINE};margin:0 0 16px;">
     <p style="margin:0;font-size:13px;line-height:1.5;color:{INK_SOFT};">
       <b>English:</b> Hi {name}, enter the code above in Smartclusive to set a new password.
       It expires in {minutes} minutes. Do not share it with anyone. If you did not ask for it,
