@@ -4,20 +4,25 @@ import { signService, type SignProgress, type SignSession } from '../services/si
 import { CameraView } from './CameraView'
 import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
+import { spellable } from '../data/vocabulary'
 
 interface Props {
   target: string
   kind: SignKind
   onComplete: () => void
   onCancel?: () => void
+  /** Told about every recognition step, so a letter guide next to the camera can follow along. */
+  onProgress?: (progress: SignProgress) => void
 }
 
 const FRAME_INTERVAL_MS = 60
 
-export function SignPad({ target, kind, onComplete, onCancel }: Props) {
+export function SignPad({ target: rawTarget, kind, onComplete, onCancel, onProgress }: Props) {
   const { t } = useI18n()
   const lang = useSignLang()
-  const units = useMemo(() => target.toUpperCase().replace(/[^A-Z0-9]/g, '').split(''), [target])
+  // Only letters and digits are signed: "café" -> CAFE, "Good morning" -> GOODMORNING.
+  const target = useMemo(() => spellable(rawTarget), [rawTarget])
+  const units = useMemo(() => target.split(''), [target])
   const [progress, setProgress] = useState<SignProgress>({
     matched: [],
     expected: units[0] ?? null,
@@ -37,6 +42,9 @@ export function SignPad({ target, kind, onComplete, onCancel }: Props) {
   const generationRef = useRef(0)
   const completeRef = useRef(onComplete)
   completeRef.current = onComplete
+  const progressRef = useRef(onProgress)
+  progressRef.current = onProgress
+  useEffect(() => { progressRef.current?.(progress) }, [progress])
 
   function stopCapturing() {
     capturingRef.current = false

@@ -6,6 +6,7 @@ import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { Alert } from '../components/StateViews'
 import { QuizRunner } from '../components/QuizRunner'
+import { Pic } from '../components/Pic'
 
 const MODES: { mode: QuizMode; icon: string; titleKey: string; descKey: string }[] = [
   { mode: 'sign_word', icon: '🔤', titleKey: 'quiz.mode.word.title', descKey: 'quiz.mode.word.desc' },
@@ -41,23 +42,21 @@ export function Quiz() {
 
   if (quiz) {
     return (
-      <div className="page page--split">
-        <div className="page-head">
-          <div className="eyebrow">{t('quiz.eyebrow')}</div>
-          <h1>{t('quiz.running')}</h1>
-        </div>
-        <div className="card card--pad-lg">
-          <QuizRunner quizId={quiz.quizId} items={quiz.items} onExit={() => setQuiz(null)} />
-        </div>
+      <div className="page studio-page">
+        <QuizRunner quizId={quiz.quizId} items={quiz.items} onExit={() => setQuiz(null)} />
       </div>
     )
   }
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1>{t('quiz.choose')}</h1>
-        <p>{t('quiz.leadLang', { lang: lang.toUpperCase() })}</p>
+      <div className="page-head page-head--pic">
+        <Pic emoji="🎯" hue={45} size="lg" />
+        <div>
+          <div className="eyebrow">{t('quiz.eyebrow')}</div>
+          <h1>{t('quiz.choose')}</h1>
+          <p>{t('quiz.leadLang', { lang: lang.toUpperCase() })}</p>
+        </div>
       </div>
 
       {error && <Alert kind="error">{error}</Alert>}

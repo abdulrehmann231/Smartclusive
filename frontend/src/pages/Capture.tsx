@@ -9,6 +9,7 @@ import { DEMO_MODE } from '../config'
 import { ObjectPicker } from '../components/ObjectPicker'
 import { chosenWord, tidyDetection } from '../services/classroomWords'
 import { Alert } from '../components/StateViews'
+import { Pic } from '../components/Pic'
 import { CameraView } from '../components/CameraView'
 import { FingerspellReference } from '../components/FingerspellReference'
 import { SignPad } from '../components/SignPad'
@@ -104,9 +105,12 @@ export function Capture() {
 
   return (
     <div className={'page ' + (step === 'sign' ? 'page--split' : 'page--mid' + (step === 'notfound' || picking ? ' page--pick' : ''))}>
-      <div className="page-head">
-        <div className="eyebrow">{t('cap.eyebrow')}</div>
-        <h1>{t('cap.title')}</h1>
+      <div className="page-head page-head--pic">
+        <Pic emoji="📷" hue={205} size="md" />
+        <div>
+          <div className="eyebrow">{t('cap.eyebrow')}</div>
+          <h1>{t('cap.title')}</h1>
+        </div>
       </div>
 
       <div className="card card--pad-lg">

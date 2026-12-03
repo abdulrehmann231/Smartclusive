@@ -10,6 +10,7 @@ import { setSignLang, useSignLang } from '../store/signLang'
 const LINKS = [
   { to: '/', key: 'nav.home', end: true, icon: '🏠' },
   { to: '/learn/cards', key: 'nav.cards', icon: '🃏' },
+  { to: '/words', key: 'nav.words', icon: '📖' },
   { to: '/learn/capture', key: 'nav.camera', icon: '📷' },
   { to: '/quiz', key: 'nav.quiz', icon: '🎯' },
   { to: '/videos', key: 'nav.videos', icon: '🎬' },

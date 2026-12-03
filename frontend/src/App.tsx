@@ -8,6 +8,7 @@ import { Nav } from './components/Nav'
 import { ForgotPassword, Login, Register } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { Cards } from './pages/Cards'
+import { WordBank } from './pages/WordBank'
 import { Capture } from './pages/Capture'
 import { Quiz } from './pages/Quiz'
 import { Videos } from './pages/Videos'
@@ -58,6 +59,7 @@ export default function App() {
             {!DEMO_MODE && <Route path="/forgot-password" element={<ForgotPassword />} />}
             <Route path="/" element={<Home />} />
             <Route path="/learn/cards" element={guard(<Cards />)} />
+            <Route path="/words" element={guard(<WordBank />)} />
             <Route path="/learn/capture" element={guard(<Capture />)} />
             <Route path="/test" element={guard(<Suspense fallback={<p>Loading BISINDO test…</p>}><BisindoTest /></Suspense>)} />
             <Route path="/v2/test" element={guard(<Suspense fallback={<p>Loading BISINDO test…</p>}><BisindoTest /></Suspense>)} />

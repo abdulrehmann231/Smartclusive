@@ -139,16 +139,34 @@ def deck_add():
 
 # ---------------- Word cards ----------------
 
+@api_bp.route("/categories", methods=["GET"])
+def categories():
+    return jsonify({"categories": get_dictionary().categories}), 200
+
+
 @api_bp.route("/cards/next", methods=["GET"])
 def next_card():
     student, err = require_student()
     if err:
         return jsonify({"error": err[0]}), err[1]
-    correct = random.choice(get_dictionary().all())
+    dictionary = get_dictionary()
+    category = (request.args.get("category") or "").strip() or None
+    english = (request.args.get("word") or "").strip() or None
+    if category == "all":
+        category = None
+    if category and not dictionary.in_category(category):
+        return jsonify({"error": "unknown_category"}), 404
+    # Prefer words the student has not learned yet.
+    learned = {w["english"].lower() for w in eligible_words(student)}
+    correct = dictionary.pick(category, english, exclude=learned)
+    if not correct:
+        return jsonify({"error": "word_not_found"}), 404
     return jsonify({
         "cardId": _card_id(),
+        "wordId": correct["id"],
+        "category": correct["category"],
         "indonesian": correct["indonesian"],
-        "options": get_dictionary().card_options_for(correct),
+        "options": dictionary.card_options_for(correct),
     }), 200
 
 
@@ -158,16 +176,18 @@ def guess_card():
     if err:
         return jsonify({"error": err[0]}), err[1]
     data = request.get_json(silent=True) or {}
-    indonesian = data.get("indonesian", "").strip()
-    option_id = data.get("optionId", "").strip()
-    correct_word = get_dictionary().by_indonesian(indonesian)
+    indonesian = str(data.get("indonesian", "")).strip()
+    option_id = str(data.get("optionId", "")).strip()
+    dictionary = get_dictionary()
+    # Older clients only send the Indonesian word, which several words can share.
+    correct_word = dictionary.by_id(str(data.get("wordId", "")).strip()) or dictionary.by_indonesian(indonesian)
     if not correct_word:
         return jsonify({"error": "card_not_found"}), 404
 
-    guessed_english = option_id.replace("opt-", "") if option_id.startswith("opt-") else option_id
-    guessed_word = get_dictionary().by_english(guessed_english)
+    guessed_english = option_id[4:] if option_id.startswith("opt-") else option_id
+    guessed_word = dictionary.by_english(guessed_english)
     revealed_image = word_image(
-        guessed_english,
+        guessed_word["english"] if guessed_word else guessed_english,
         guessed_word["emoji"] if guessed_word else "❓",
         guessed_word["hue"] if guessed_word else 0,
     )
