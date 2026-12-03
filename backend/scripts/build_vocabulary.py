@@ -2,7 +2,7 @@
 
     python scripts/build_vocabulary.py [path/to/SmartClusive-Vocabulary-EN-ID.xlsx]
 
-Reads the chosen words of each category sheet (No. | English | Bahasa Indonesia)
+Reads the first 25 words of each category sheet (No. | English | Bahasa Indonesia)
 and writes:
   - backend/data/dictionary.json   every word, with its category and picture
   - backend/data/categories.json   the category list
@@ -26,7 +26,7 @@ DEFAULT_XLSX = os.path.join(ROOT, "backend", "data", "vocabulary", "SmartClusive
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
 
-# Only these topics are used, with 25 everyday words each (chosen from the sheet).
+# Only these topics are used, with the first 25 words of each sheet.
 CATEGORIES = [
     {"id": "public-places", "sheet": "Public Places", "english": "Public Places", "indonesian": "Tempat Umum",
      "emoji": "🏙️", "hue": 205},
@@ -35,18 +35,6 @@ CATEGORIES = [
 ]
 
 WORDS_PER_CATEGORY = 25
-CHOSEN = {
-    "public-places": [
-        "hospital", "clinic", "pharmacy", "police station", "fire station", "post office", "bank", "ATM",
-        "mosque", "church", "market", "supermarket", "shop", "restaurant", "café", "bus stop", "airport",
-        "harbor", "parking lot", "library", "museum", "park", "beach", "hotel", "school",
-    ],
-    "public-signs": [
-        "Entrance", "Exit", "Emergency exit", "Push", "Pull", "Open", "Closed", "No smoking", "No entry",
-        "No parking", "Danger", "Warning", "Wet floor", "Fire", "Emergency", "First aid", "Restroom", "Men",
-        "Women", "Stop", "Turn left", "Turn right", "Information", "Cashier", "Trash can",
-    ],
-}
 
 
 def read_sheets(path: str) -> dict:
@@ -109,19 +97,14 @@ def build(xlsx: str) -> tuple:
         rows = sheets.get(category["sheet"])
         if not rows:
             raise SystemExit(f"sheet {category['sheet']!r} missing from {xlsx}")
-        sheet = {row[1].lower(): row for row in rows[1:] if len(row) >= 3 and row[1] and row[2]}
-        chosen = CHOSEN[category["id"]]
+        chosen = [row for row in rows[1:] if len(row) >= 3 and row[1] and row[2]][:WORDS_PER_CATEGORY]
         if len(chosen) != WORDS_PER_CATEGORY:
-            raise SystemExit(f"{category['id']}: {len(chosen)} words chosen, expected {WORDS_PER_CATEGORY}")
-        missing = [e for e in chosen if e.lower() not in sheet]
-        if missing:
-            raise SystemExit(f"{missing} are not in sheet {category['sheet']!r}")
-        no_pic = [e for e in chosen if not EMOJI.get(e.lower())]
+            raise SystemExit(f"sheet {category['sheet']!r} has fewer than {WORDS_PER_CATEGORY} words")
+        no_pic = [row[1] for row in chosen if not EMOJI.get(row[1].lower())]
         if no_pic:
             raise SystemExit(f"no picture for {no_pic} — add them to scripts/vocabulary_emoji.py")
-        for e in chosen:
-            row = sheet[e.lower()]
-            add(category, row[1], row[2], EMOJI[e.lower()])
+        for row in chosen:
+            add(category, row[1], row[2], EMOJI[row[1].lower()])
 
     categories = [
         {k: c[k] for k in ("id", "english", "indonesian", "emoji", "hue")}

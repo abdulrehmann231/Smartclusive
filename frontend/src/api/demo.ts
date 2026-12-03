@@ -89,8 +89,8 @@ const deck: DeckWord[] = [
   { english: 'hospital', mastery: 5, days: 6 },
   { english: 'bank', mastery: 4, days: 5 },
   { english: 'Exit', mastery: 3, days: 4 },
-  { english: 'Stop', mastery: 2, days: 2 },
-  { english: 'park', mastery: 0, days: 1 },
+  { english: 'Push', mastery: 2, days: 2 },
+  { english: 'pharmacy', mastery: 0, days: 1 },
 ].map(({ english, mastery, days }) => {
   const w = byEnglish(english)!
   return { id: `dw-${english}`, indonesian: w.indonesian, english, image: wordImage(w), mastery, learnedAt: daysAgo(days) }
@@ -176,7 +176,8 @@ export const demoApi = {
       emoji: o.emoji,
       image: wordImage(o),
     }))
-    return delay({ cardId: rid('card'), wordId: correct.id, category: correct.category, indonesian: correct.indonesian, options })
+    return delay({ cardId: rid('card'), wordId: correct.id, category: correct.category, indonesian: correct.indonesian,
+      emoji: correct.emoji, hue: correct.hue, options })
   },
 
   async guess(indonesian: string, optionId: string, wordId?: string): Promise<GuessResult> {
