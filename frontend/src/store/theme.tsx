@@ -24,7 +24,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#241c36' : '#8b5cf6')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1640' : '#172983')
   }, [theme])
 
   const value = useMemo<ThemeState>(

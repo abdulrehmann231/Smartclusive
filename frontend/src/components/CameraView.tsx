@@ -175,9 +175,9 @@ export function CameraView({ active = true, box, boxLabel, onCapture, captureSig
     } else {
       // Demo only: placeholder snapshot so the mock flow works without a real camera.
       if (ctx) {
-        ctx.fillStyle = '#170f22'
+        ctx.fillStyle = '#0b1538'
         ctx.fillRect(0, 0, w, h)
-        ctx.fillStyle = '#8b5cf6'
+        ctx.fillStyle = '#009ee0'
         ctx.font = 'bold 40px Segoe UI, sans-serif'
         ctx.textAlign = 'center'
         ctx.fillText('📷 ' + t('cam.sampleObject'), w / 2, h / 2)
