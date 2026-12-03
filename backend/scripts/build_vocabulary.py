@@ -2,7 +2,8 @@
 
     python scripts/build_vocabulary.py [path/to/SmartClusive-Vocabulary-EN-ID.xlsx]
 
-Reads one sheet per category (No. | English | Bahasa Indonesia) and writes:
+Reads the chosen words of each category sheet (No. | English | Bahasa Indonesia)
+and writes:
   - backend/data/dictionary.json   every word, with its category and picture
   - backend/data/categories.json   the category list
   - frontend/src/data/vocabulary.json   the same data, bundled with the app
@@ -25,31 +26,27 @@ DEFAULT_XLSX = os.path.join(ROOT, "backend", "data", "vocabulary", "SmartClusive
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
 
-# The first words of the app. Kept as their own category so older decks still match.
-STARTER = [
-    {"indonesian": "kucing", "english": "cat", "emoji": "🐱", "distractors": ["dog", "cow", "bag"]},
-    {"indonesian": "anjing", "english": "dog", "emoji": "🐶", "distractors": ["cat", "cow", "apple"]},
-    {"indonesian": "sapi", "english": "cow", "emoji": "🐮", "distractors": ["cat", "dog", "apple"]},
-    {"indonesian": "mobil", "english": "car", "emoji": "🚗", "distractors": ["book", "bag", "clock"]},
-    {"indonesian": "tas", "english": "bag", "emoji": "🎒", "distractors": ["book", "pencil", "clock"]},
-    {"indonesian": "jam", "english": "clock", "emoji": "⏰", "distractors": ["book", "car", "apple"]},
-    {"indonesian": "apel", "english": "apple", "emoji": "🍎", "distractors": ["cat", "dog", "cow"]},
-]
-
+# Only these topics are used, with 25 everyday words each (chosen from the sheet).
 CATEGORIES = [
-    {"id": "starter", "sheet": None, "english": "Starter Words", "indonesian": "Kata Dasar",
-     "emoji": "🌟", "hue": 45},
     {"id": "public-places", "sheet": "Public Places", "english": "Public Places", "indonesian": "Tempat Umum",
      "emoji": "🏙️", "hue": 205},
     {"id": "public-signs", "sheet": "Public Signs", "english": "Public Signs",
      "indonesian": "Rambu & Petunjuk Umum", "emoji": "🪧", "hue": 25},
-    {"id": "school-things", "sheet": "School Things", "english": "School Things",
-     "indonesian": "Benda di Sekolah", "emoji": "🎒", "hue": 265},
-    {"id": "school-instructions", "sheet": "School Instructions", "english": "School Instructions",
-     "indonesian": "Instruksi di Sekolah", "emoji": "🧑‍🏫", "hue": 150},
-    {"id": "school-environment", "sheet": "School Environment", "english": "School Environment",
-     "indonesian": "Lingkungan Sekolah", "emoji": "🏫", "hue": 330},
 ]
+
+WORDS_PER_CATEGORY = 25
+CHOSEN = {
+    "public-places": [
+        "hospital", "clinic", "pharmacy", "police station", "fire station", "post office", "bank", "ATM",
+        "mosque", "church", "market", "supermarket", "shop", "restaurant", "café", "bus stop", "airport",
+        "harbor", "parking lot", "library", "museum", "park", "beach", "hotel", "school",
+    ],
+    "public-signs": [
+        "Entrance", "Exit", "Emergency exit", "Push", "Pull", "Open", "Closed", "No smoking", "No entry",
+        "No parking", "Danger", "Warning", "Wet floor", "Fire", "Emergency", "First aid", "Restroom", "Men",
+        "Women", "Stop", "Turn left", "Turn right", "Information", "Cashier", "Trash can",
+    ],
+}
 
 
 def read_sheets(path: str) -> dict:
@@ -89,7 +86,7 @@ def build(xlsx: str) -> tuple:
     sheets = read_sheets(xlsx)
     words, seen = [], set()
 
-    def add(category: dict, english: str, indonesian: str, emoji: str, extra=None):
+    def add(category: dict, english: str, indonesian: str, emoji: str):
         key = english.lower()
         if key in seen:
             raise SystemExit(f"duplicate English word: {english!r}")
@@ -106,29 +103,25 @@ def build(xlsx: str) -> tuple:
             # Neighbouring words get slightly different tints of the category colour.
             "hue": (category["hue"] + (n * 37) % 50 - 25) % 360,
         }
-        word.update(extra or {})
         words.append(word)
 
     for category in CATEGORIES:
-        if category["sheet"] is None:
-            for w in STARTER:
-                add(category, w["english"], w["indonesian"], w["emoji"], {"distractors": w["distractors"]})
-            continue
         rows = sheets.get(category["sheet"])
         if not rows:
             raise SystemExit(f"sheet {category['sheet']!r} missing from {xlsx}")
-        missing = []
-        for row in rows[1:]:
-            if len(row) < 3 or not row[1] or not row[2]:
-                continue
-            english, indonesian = row[1], row[2]
-            emoji = EMOJI.get(english.lower())
-            if not emoji:
-                missing.append(english)
-                continue
-            add(category, english, indonesian, emoji)
+        sheet = {row[1].lower(): row for row in rows[1:] if len(row) >= 3 and row[1] and row[2]}
+        chosen = CHOSEN[category["id"]]
+        if len(chosen) != WORDS_PER_CATEGORY:
+            raise SystemExit(f"{category['id']}: {len(chosen)} words chosen, expected {WORDS_PER_CATEGORY}")
+        missing = [e for e in chosen if e.lower() not in sheet]
         if missing:
-            raise SystemExit(f"no picture for {missing} — add them to scripts/vocabulary_emoji.py")
+            raise SystemExit(f"{missing} are not in sheet {category['sheet']!r}")
+        no_pic = [e for e in chosen if not EMOJI.get(e.lower())]
+        if no_pic:
+            raise SystemExit(f"no picture for {no_pic} — add them to scripts/vocabulary_emoji.py")
+        for e in chosen:
+            row = sheet[e.lower()]
+            add(category, row[1], row[2], EMOJI[e.lower()])
 
     categories = [
         {k: c[k] for k in ("id", "english", "indonesian", "emoji", "hue")}
