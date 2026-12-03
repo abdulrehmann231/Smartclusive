@@ -26,6 +26,8 @@ export const WORDS: VocabWord[] = data.words
 const byEnglish = new Map(WORDS.map((w) => [w.english.toLowerCase(), w]))
 const byCategory = new Map(CATEGORIES.map((c) => [c.id, c]))
 
+const byId = new Map(WORDS.map((w) => [w.id, w]))
+export const findWordById = (id: string | undefined): VocabWord | undefined => (id ? byId.get(id) : undefined)
 export const findWord = (english: string): VocabWord | undefined => byEnglish.get(english.trim().toLowerCase())
 export const findCategory = (id: string | null | undefined): Category | undefined => (id ? byCategory.get(id) : undefined)
 export const wordsIn = (category: string): VocabWord[] => WORDS.filter((w) => w.category === category)

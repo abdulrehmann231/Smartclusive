@@ -6,7 +6,7 @@ import { useI18n } from '../store/i18n'
 import { useAuth } from '../store/auth'
 import { useSignLang } from '../store/signLang'
 import { recordLearned } from '../services/learnedLang'
-import { CATEGORIES, categoryName, findCategory, findWord, wordsIn, type Category } from '../data/vocabulary'
+import { CATEGORIES, categoryName, findCategory, findWord, findWordById, wordsIn, type Category } from '../data/vocabulary'
 import type { SignProgress } from '../services/signService'
 import { Loading, ErrorState, Alert } from '../components/StateViews'
 import { LetterGuide } from '../components/LetterGuide'
@@ -206,6 +206,10 @@ function CardStudio({ category, word }: { category: string; word: string | null 
   const onProgress = useCallback((p: SignProgress) => setSigned(p.matched.length), [])
 
   const answer = card?.options.find((o) => o.id === correctId)
+  // The picture of the asked word, next to the Indonesian word.
+  const cardWord = findWordById(card?.wordId)
+  const askPic = card?.emoji ? { emoji: card.emoji, hue: card.hue ?? cardWord?.hue ?? 265 }
+    : cardWord ? { emoji: cardWord.emoji, hue: cardWord.hue } : null
   const answerWord = answer ? findWord(answer.english) : undefined
   const catOfCard = findCategory(card?.category) ?? cat
   const progress = useMemo(() => {
@@ -252,8 +256,11 @@ function CardStudio({ category, word }: { category: string; word: string | null 
               {step === 'guess' ? (
                 <>
                   <div className="ask" style={{ '--h': catOfCard?.hue ?? 280 } as React.CSSProperties}>
-                    <div className="ask__sub">🇮🇩 {t('cards.prompt')}</div>
-                    <h2 className={card.indonesian.length > 22 ? 'is-long' : ''}>{card.indonesian}</h2>
+                    {askPic && <Pic emoji={askPic.emoji} hue={askPic.hue} size="lg" className="ask__pic" />}
+                    <div className="ask__text">
+                      <div className="ask__sub">🇮🇩 {t('cards.prompt')}</div>
+                      <h2 className={card.indonesian.length > 22 ? 'is-long' : ''}>{card.indonesian}</h2>
+                    </div>
                   </div>
                   <div className="ask__hint">
                     {wrongIds.size > 0 && !correctId ? <span className="ask__retry">{t('cards.tryAgain')}</span> : t('cards.englishOptions')}

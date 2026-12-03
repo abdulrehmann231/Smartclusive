@@ -176,7 +176,8 @@ export const demoApi = {
       emoji: o.emoji,
       image: wordImage(o),
     }))
-    return delay({ cardId: rid('card'), wordId: correct.id, category: correct.category, indonesian: correct.indonesian, options })
+    return delay({ cardId: rid('card'), wordId: correct.id, category: correct.category, indonesian: correct.indonesian,
+      emoji: correct.emoji, hue: correct.hue, options })
   },
 
   async guess(indonesian: string, optionId: string, wordId?: string): Promise<GuessResult> {

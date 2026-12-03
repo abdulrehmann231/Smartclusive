@@ -166,6 +166,9 @@ def next_card():
         "wordId": correct["id"],
         "category": correct["category"],
         "indonesian": correct["indonesian"],
+        # The word's picture, shown next to the Indonesian word.
+        "emoji": correct["emoji"],
+        "hue": correct["hue"],
         "options": dictionary.card_options_for(correct),
     }), 200
 
