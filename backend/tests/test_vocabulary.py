@@ -28,10 +28,10 @@ def _headers(client):
 def test_every_word_has_a_category_and_picture():
     d = get_dictionary()
     ids = {c["id"] for c in d.categories}
-    assert {"public-places", "public-signs", "school-things", "school-instructions", "school-environment"} <= ids
+    assert ids == {"public-places", "public-signs"}
     for c in d.categories:
-        assert c["count"] == len(d.in_category(c["id"]))
-    assert len(d.all()) >= 500
+        assert c["count"] == len(d.in_category(c["id"])) == 25
+    assert len(d.all()) == 50
     for w in d.all():
         assert w["category"] in ids
         assert w["emoji"]
@@ -56,7 +56,7 @@ def test_fingerspelling_drops_accents():
 def test_categories_endpoint(client):
     r = client.get("/api/categories")
     assert r.status_code == 200
-    assert any(c["id"] == "school-things" for c in r.get_json()["categories"])
+    assert [c["id"] for c in r.get_json()["categories"]] == ["public-places", "public-signs"]
 
 
 def test_card_from_a_category(client):
@@ -78,20 +78,13 @@ def test_unknown_category(client):
     assert r.status_code == 404
 
 
-def test_card_for_a_chosen_word_and_shared_meaning(client):
+def test_card_for_a_chosen_word(client):
     h = _headers(client)
-    # "Masuk" means both Entrance and Go inside: the card id decides which one is right.
-    r = client.get("/api/cards/next?word=Go inside", headers=h)
+    r = client.get("/api/cards/next?word=Entrance", headers=h)
     card = r.get_json()
     assert card["indonesian"] == "Masuk"
     r = client.post("/api/cards/guess", headers=h,
-                    json={"indonesian": "Masuk", "wordId": card["wordId"], "optionId": "opt-Go inside"})
+                    json={"indonesian": "Masuk", "wordId": card["wordId"], "optionId": "opt-Entrance"})
     data = r.get_json()
     assert data["correct"] is True
-    assert data["fingerspelling"]["word"] == "GOINSIDE"
-
-
-def test_small_category_still_has_four_options(client):
-    h = _headers(client)
-    card = client.get("/api/cards/next?category=starter", headers=h).get_json()
-    assert len(card["options"]) == 4
+    assert data["fingerspelling"]["word"] == "ENTRANCE"

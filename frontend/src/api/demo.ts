@@ -86,11 +86,11 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString
 
 // Seed a few learned words so the dashboard, deck and quizzes are unlocked.
 const deck: DeckWord[] = [
-  { english: 'cat', mastery: 5, days: 6 },
-  { english: 'dog', mastery: 4, days: 5 },
-  { english: 'apple', mastery: 3, days: 4 },
-  { english: 'book', mastery: 2, days: 2 },
-  { english: 'car', mastery: 0, days: 1 },
+  { english: 'hospital', mastery: 5, days: 6 },
+  { english: 'bank', mastery: 4, days: 5 },
+  { english: 'Exit', mastery: 3, days: 4 },
+  { english: 'Stop', mastery: 2, days: 2 },
+  { english: 'park', mastery: 0, days: 1 },
 ].map(({ english, mastery, days }) => {
   const w = byEnglish(english)!
   return { id: `dw-${english}`, indonesian: w.indonesian, english, image: wordImage(w), mastery, learnedAt: daysAgo(days) }
@@ -162,11 +162,7 @@ export const demoApi = {
     const learned = new Set(deck.map((d) => d.english.toLowerCase()))
     const fresh = pool.filter((w) => !learned.has(w.english.toLowerCase()))
     const correct = (req.word && byEnglish(req.word)) || sample(fresh.length ? fresh : pool, 1)[0]
-    const starter: Record<string, string[]> = {
-      cat: ['dog', 'cow', 'bag'], dog: ['cat', 'cow', 'apple'], cow: ['cat', 'dog', 'apple'], car: ['book', 'bag', 'clock'],
-      bag: ['book', 'pencil', 'clock'], clock: ['book', 'car', 'apple'], apple: ['cat', 'dog', 'cow'],
-    }
-    const distractors = (starter[correct.english] ?? []).map(byEnglish).filter((w): w is DictWord => !!w)
+    const distractors: DictWord[] = []
     const same = shuffle(DICTIONARY.filter((w) => w.category === correct.category && w !== correct && !distractors.includes(w)
       && w.indonesian.toLowerCase() !== correct.indonesian.toLowerCase() && w.emoji !== correct.emoji))
     distractors.push(...same.slice(0, Math.max(0, 3 - distractors.length)))

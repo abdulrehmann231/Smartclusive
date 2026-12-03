@@ -1395,3 +1395,8 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
 .choice__key--0 { background: #d4f0fc; color: #0a5d86; } .choice__key--1 { background: #e6ebfa; color: #172983; }
 .choice__key--2 { background: #fdf8c8; color: #5a5200; }
 .studio__cat b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Two topics: let them share the row. */
+.dtopics { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.dtopic { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.dtopic b { flex: 1; font-size: 17px; }
+.dtopic .cat-card__bar, .dtopic small { flex-basis: 100%; }
