@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useI18n } from '../store/i18n'
-import { SIGN_NAME, useSignLang } from '../store/signLang'
+import { useSignLang } from '../store/signLang'
 import { Mascot } from '../components/Mascot'
 
 // Public, pre-login landing — Brilliant-style hero with the animated mascot.
@@ -20,7 +20,7 @@ export function Landing() {
           <h1 className="landing__title anim-up d2" style={{ marginTop: 14 }}>
             <span className="hl">{t('nav.hook')}</span>
           </h1>
-          <p className="landing__tag anim-up d3">{t('nav.tag', { sign: SIGN_NAME[lang] })}</p>
+          <p className="landing__tag anim-up d3">{t('nav.tag', { sign: t(`sign.${lang}`) })}</p>
           <p className="landing__lead anim-up d3">{t('land.lead')}</p>
 
           <div className="row anim-up d4" style={{ gap: 14 }}>
