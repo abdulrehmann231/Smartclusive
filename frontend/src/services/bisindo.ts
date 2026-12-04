@@ -58,6 +58,25 @@ export function rankBisindo(probabilities: number[], threshold = metadata.thresh
   }
 }
 
+// BISINDO is learned by beginners: a pose close to the letter is good enough.
+// While a word is spelled, the letter the learner is asked for counts when the model
+// still sees it among its top guesses, even if another letter scores a little higher.
+export const NEAR_MIN = 0.18
+export const NEAR_TOP = 3
+export const NEAR_MAX_OTHER = 0.7
+
+/** The expected letter when the pose is close to it, else the strict pick. */
+export function lenientLetter(probabilities: number[], strict: string | null, expected: string | null) {
+  if (!expected || strict === expected) return strict
+  const i = letters.indexOf(expected)
+  if (i < 0) return strict
+  const p = probabilities[i]
+  const best = Math.max(...probabilities)
+  const rank = probabilities.filter((q) => q > p).length
+  // Never when another letter is clearly certain: that is a different sign, not a sloppy one.
+  return p >= NEAR_MIN && rank < NEAR_TOP && best < NEAR_MAX_OTHER ? expected : strict
+}
+
 export async function classifyBisindo(model: InferenceSession, source: CanvasImageSource, ctx: CanvasRenderingContext2D) {
   return rankBisindo(await bisindoProbabilities(model, source, ctx))
 }
