@@ -2,7 +2,7 @@ import type { SignKind } from '../api/types'
 import type { SignProgress, SignSession } from './signService'
 import { createHandFinder, type HandFrame } from './hands'
 import { HandBoxMemory, ProbabilityAverage, TWO_HANDED, handsBox, squareAround } from './handRegion'
-import { bisindoFrameContext, bisindoProbabilities, loadBisindoModel, rankBisindo } from './bisindo'
+import { bisindoFrameContext, bisindoProbabilities, lenientLetter, loadBisindoModel, rankBisindo } from './bisindo'
 
 const STABLE_FRAMES = 3
 const HOLD_MS = 250
@@ -11,7 +11,7 @@ const RELEASE_MS = 300
 // Right after a letter is accepted the hands are still in the old pose.
 const SWITCH_GRACE_MS = 2000
 
-/** Target-blind hold logic: the expected letter never changes the model's ranking. */
+/** Hold logic: a letter counts once it is seen for a few frames in a row. */
 export class SignVerifier {
   private index = 0
   private stable = 0
@@ -136,7 +136,9 @@ class BisindoSession implements SignSession {
         rows.push(await bisindoProbabilities(this.model, image, this.ctx, { x, y, width: side, height: side }, fill))
       }
       const mean = rows[0].map((_, i) => rows.reduce((s, r) => s + r[i], 0) / rows.length)
-      result = rankBisindo(this.average.add(mean), HAND_THRESHOLD, HAND_MARGIN)
+      const smoothed = this.average.add(mean)
+      result = rankBisindo(smoothed, HAND_THRESHOLD, HAND_MARGIN)
+      result = { ...result, letter: lenientLetter(smoothed, result.letter, this.progress.expected ?? null) }
     } else {
       // Hand tracking can miss touching hands: fall back to the center of the frame, with the strict threshold.
       this.average.clear()
