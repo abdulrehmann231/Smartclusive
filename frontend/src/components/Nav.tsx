@@ -49,6 +49,7 @@ export function Nav() {
                 to={l.to}
                 end={l.end}
                 className={({ isActive }) => 'nav__link' + (isActive ? ' active' : '')}
+                title={t(l.key)}
               >
                 <span className="nav__icon" aria-hidden="true">{l.icon}</span>
                 <span className="nav__label">{t(l.key)}</span>
