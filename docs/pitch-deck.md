@@ -1,125 +1,118 @@
-# Smartclusive — research-backed pitch draft
+# SMARTCLUSIVE — Inclusivity and Accessibility pitch
 
-Nine slides. Prepared 13 December 2026 from the current repository and linked primary sources. Bracketed fields require owner input. Proposed targets and future features are explicitly labeled; this is a content draft for review before submission.
+Nine-slide content draft, revised 13 December 2026. Theme: Topic 4 — Inclusivity and Accessibility (Persons with Disabilities). Focus: functional English literacy for the Deaf community in Indonesia, beginning in Gorontalo. Public evidence and team-reported project information are distinguished below. Supporting detail: [research audit](pitch-research.md) and [problem statement](problem-statement.md).
 
-## Slide 1 — Smartclusive
+## Slide 1 — SMARTCLUSIVE
 
-**Learn vocabulary through pictures, practice, and signs.**
+**Functional English through visual learning and signs.**
 
-AI-assisted English vocabulary and fingerspelling practice for Indonesian learners, with BISINDO and ASL learning paths.
+A browser-based AI learning platform for Deaf and hard-of-hearing learners in Indonesia.
 
-An implemented software prototype seeking classroom validation.
+Starting in Gorontalo: 50 everyday English terms about Public Places and Public Signs.
 
-Presenter: [name and role] · Contact: [email or website]
+Presenter: [name and role] · [contact]
 
-Speaker note: The current app is an inclusive education product. It has no demonstrated climate outcome. Slide 9 proposes a climate adaptation extension if this application requires climate relevance.
+Speaker note: Frame the product around accessible learning, everyday independence, and participation. English is an additional skill; BISINDO and Deaf learners’ existing language strengths underpin the learning approach.
 
-## Slide 2 — The problem and opportunity
+## Slide 2 — The problem: access to everyday English
 
-**Indonesian learners with disabilities face a substantial education access gap.**
+**Learning opportunities should support the ways Deaf people communicate.**
 
-- UNICEF's December 2023 release reports that 36% of Indonesian children with disabilities do not attend school, compared with 8% of children without disabilities.
-- Our product hypothesis: picture-based vocabulary, local-language prompts, and camera practice can support additional learning between teacher-led sessions.
-- Initial users to validate: Indonesian learners practicing English vocabulary and fingerspelling, together with teachers and families.
+- In Gorontalo, Regsosek 2022 recorded 24,344 persons with disabilities; 2,946 had not or had never attended school.
+- Our pilot focuses on Deaf adults who want to understand everyday English in public places, signs, and digital interfaces.
+- The barrier to address: access to visual, locally relevant practice that learners can use between supported sessions.
 
-Source: [UNICEF and BAPPENAS findings, 20 December 2023](https://www.unicef.org/indonesia/disabilities/press-releases/new-report-shows-children-disabilities-lag-behind-all-child-development-markers).
+Source: [Gorontalo Bapppeda policy brief, p. 2](https://bapppeda.gorontaloprov.go.id/rinovgo/storage/policy_briefs/1739502712_PEMENUHAN%20AKSES%20LAYANAN%20PENDIDIKAN%20KHUSUS%20DI%20PROVINSI%20GORONTALO.pdf).
 
-Speaker note: This statistic covers children with disabilities overall. It is neither a Deaf-specific statistic nor an estimate of our paying market. The app alone cannot resolve school exclusion, and demand for this particular learning method is still unverified.
+Speaker note: The population figures cover all disability categories and are not the number of Deaf residents or potential customers. The pilot must establish learners’ actual English goals and starting proficiency. These figures do not prove English causes education or employment exclusion.
 
-## Slide 3 — The proposed AI solution
+## Slide 3 — Current gaps and bottlenecks
 
-**A repeatable learning loop on a device with a camera.**
+**Practice needs to continue beyond access to an instructor.**
 
-1. See an Indonesian prompt and choose the English meaning using pictures.
-2. Study the letter references in the selected sign language.
-3. Fingerspell the word on camera and receive immediate practice feedback.
-4. Save vocabulary to a personal deck and revisit it through quizzes.
+- Kemenko PMK reports approximately 500 sign-language interpreters for 1.92 million Deaf people nationally, a reported ratio of 1:3,840.
+- Gorontalo’s education dashboard lists 8 special schools; community learning also needs to reach adults beyond school age.
+- Our design addresses a specific need: visual vocabulary practice and camera feedback without requiring listening drills in the core learning loop.
 
-The app also includes an object-photo learning flow and video lesson interfaces.
+Sources: [Kemenko PMK](https://www.kemenkopmk.go.id/kemenko-pmk-bergerak-bersama-wujudkan-selaras-bahasa-isyarat), [SiapGo](https://siapgo.gorontaloprov.go.id/homepage).
 
-Speaker note: Describe the interaction as fingerspelling practice, rather than whole-word signing or fluent sign-language instruction. BISINDO defaults are present in current code, although the root README mainly describes ASL. Object detection depends on backend configuration; some lesson assets are placeholders.
+Speaker note: The interpreter ratio is a national reported estimate, not local service coverage. Interpreters and teachers perform different roles; the app supplements their work. Dashboard student totals differ between retrieved versions; omit 243 students and do not translate “rombel” as physical classrooms.
 
-## Slide 4 — How the AI works
+## Slide 4 — The AI solution
 
-**The standard signing flow runs recognition in the browser.**
+**See the meaning. Practice the spelling. Revisit what you learned.**
 
-- Hand tracking finds the learner's hands in camera frames.
-- BISINDO uses a bundled image classifier with 26 letter labels; ASL uses a bundled landmark classifier.
-- Repeated observations and a short hold help stabilize progress feedback.
-- The standard signing flow processes frames locally; accounts, decks, and object-photo detection use separate API flows.
+1. Match an Indonesian prompt to the English meaning using pictures.
+2. Study letter references in BISINDO or ASL.
+3. Fingerspell the word on camera and receive practice feedback.
+4. Add vocabulary to a personal deck and reinforce it through quizzes.
 
-Speaker note: Recognition scores are not measured accuracy. The BISINDO practice path can accept the requested letter when it ranks among plausible candidates. Evaluate classification independently of this coaching behavior. Full sentence translation and validated motion recognition are outside the demonstrated capability.
+The current app contains 25 Public Places terms and 25 Public Signs terms, with BISINDO selected by default.
 
-Evidence: [sign-service routing](../frontend/src/services/signService.ts), [BISINDO session](../frontend/src/services/bisindoSession.ts), [ASL session](../frontend/src/services/aslSession.ts).
+Speaker note: Browser models recognize letter poses to support fingerspelling practice. Word completion is not recognition of a full lexical sign, fluent translation, or proof of meaning comprehension. No speech-to-text feature was found in the reviewed code.
 
-## Slide 5 — Why this approach, and what must be proven
+## Slide 5 — Target users and community delivery
 
-**Our proposed focus is Indonesian vocabulary practice with a local sign-language path.**
+**Begin with adult learners and the Deaf community’s own expertise.**
 
-- Current content: 50 words across Public Places and Public Signs, with Indonesian and English labels.
-- Local relevance: BISINDO is the default path, alongside ASL.
-- Validation approach: recruit Deaf educators to review references, learning goals, and recognition feedback.
-- Differentiation to test: whether this integrated workflow improves vocabulary practice and teacher usability for Indonesian classrooms.
+- Primary pilot group, per the team brief: Deaf adults aged 25+ in DPD GERKATIN Provinsi Gorontalo’s community.
+- Community collaborators, per the team brief: DPD GERKATIN Gorontalo and Rangkul Asa.
+- Intended next users: Deaf students aged 12–18, teachers, and tutors at SLB Negeri Kota Gorontalo and other provincial SLBs.
+- Tutor role: review regional language references, visual instructions, and whether AI feedback helps learners practice.
 
-AI webcam feedback already exists: NVIDIA's Signs platform offers ASL practice. Our claim is a proposed local learning focus, not invention of the category. [NVIDIA, 20 February 2025](https://blogs.nvidia.com/blog/ai-sign-language/).
+Speaker note: The team reports an active community pilot and tutor participation. Public research has not independently established SMARTCLUSIVE’s pilot scope or results. The repository’s current BISINDO photo attribution still says the references lack GERKATIN review; reconcile which assets tutors have reviewed before claiming validation.
 
-Speaker note: Deaf-led review is central to the plan, consistent with the [World Federation of the Deaf's position](https://wfdeaf.org/position-paper-on-the-primacy-of-deaf-people-in-the-development-and-teaching-of-national-sign-languages/). Current BISINDO reference photos explicitly lack GERKATIN review. Do not imply endorsement.
+## Slide 6 — Intended impact and measurement
 
-## Slide 6 — Intended impact
+**Measure learning, independent use, and accessibility.**
 
-**Goal: make independent vocabulary practice more accessible and measurable.**
-
-Proposed first pilot, subject to school agreement and team capacity:
-
-| Measure | Proposed target or method |
+| Outcome | Pilot measure |
 | --- | --- |
-| Pilot participation | 2 schools, 30 learners, 8 weeks |
-| Participation | At least 70% complete the pilot |
-| Vocabulary learning | Target a 10 percentage-point mean gain on a fixed pre/post vocabulary assessment |
-| Retention | Repeat the assessment two weeks after the pilot |
-| Recognition quality | Report held-out-signer accuracy, coverage, false acceptance, and device latency separately for each language |
+| Functional vocabulary gains | Pre/post assessment of the same 50 concepts with varied pictures and scenarios; report percentage-point change |
+| Retained learning | Repeat an assessment after an agreed follow-up interval |
+| Independent practice | Share of learners completing a session without assistance; help requests and repeat usage |
+| Accessible experience | Team-proposed target: mean rating of at least 4.0/5 for visual clarity, navigation independence, and feedback responsiveness |
+| Everyday application | Sign-reading or digital-interface tasks using taught vocabulary; confidence reported separately |
 
-Speaker note: These are planning assumptions, not achieved results or validated projections. Include all enrolled learners in completion reporting; report assessment sample size, missing data, and starting scores. A pre/post gain alone cannot establish causation. Add a comparison condition where feasible. No recognition performance target is justified before baseline measurement.
+Speaker note: These are planned outcomes, not achieved results. Confirm enrollment and duration from actual pilot records. Statistical significance cannot be promised; report sample size, attrition, uncertainty, and effect size. Recognition accuracy needs a separate held-out-signer evaluation because practice feedback can be target-aware.
 
-## Slide 7 — Traction, customers, and partners
+## Slide 7 — Traction and deployment opportunities
 
-**Product progress is visible; customer traction remains to be documented.**
+**A working codebase and a community-first route to adoption.**
 
-- Built: vocabulary cards, camera practice paths, personal decks, quizzes, and object-photo learning interfaces.
-- Content milestone: 50 vocabulary entries in 2 topics; a bundled BISINDO model with 26 letter labels.
-- Target users: learners, teachers, and families. Potential institutional buyers: schools and education programs; willingness to pay remains untested.
-- Potential collaborators: Pusbisindo/GERKATIN for language review and local schools for supervised pilots. No relationship is established by this research.
+- Product evidence: 50-word bank, two sign-language practice paths, vocabulary cards, decks, quizzes, and an object-photo learning flow.
+- Team-reported traction: community co-design and pilot activity with DPD GERKATIN Gorontalo and Rangkul Asa.
+- Expansion prospect: SLB Negeri Kota Gorontalo, identified in the education ministry register as NPSN 58570014.
+- Further prospects: provincial education and social-service agencies and Universitas Negeri Gorontalo for adoption discussions and evaluation.
 
-Owner fields: [active learners and measurement period] · [school pilots and dates] · [revenue, if any] · [confirmed partner names and agreed scope].
+Source for school identity: [Ministry school register](https://referensi.data.kemendikdasmen.go.id/program/slb/306005/3/all).
 
-Speaker note: No customer counts, contracts, revenue records, or confirmed partnerships were found in the reviewed repository. Code milestones are product progress, not adoption evidence. [Pusbisindo describes its sign-language education mission and origins under GERKATIN](https://www.pusbisindo.org/tentang-kami); this supports collaborator relevance only.
+Speaker note: Add [pilot dates], [enrolled and active learners], [tutor involvement], and [results] from team records. Schools, agencies, and UNG are prospective adopters unless the team has confirmed agreements. Government support for Deaf inclusion establishes a relevant ecosystem, not endorsement of SMARTCLUSIVE. User-provided app URL: https://smartclusive.vercel.app/.
 
 ## Slide 8 — Team profile
 
-**Insert verified people and evidence of their experience.**
+**Youth collaboration across Indonesia, India, and Pakistan.**
 
-| Core responsibility | Person and relevant evidence |
+The team brief reports co-development across these three countries.
+
+| Responsibility | Named member and relevant experience to insert |
 | --- | --- |
-| Product and school partnerships | [Name; role; relevant education or pilot experience] |
-| AI and computer vision | [Name; experience with model development and evaluation] |
-| Application engineering | [Name; relevant shipped software and deployment experience] |
-| Deaf education and BISINDO expertise | [Confirmed member/adviser; teaching credentials; regional expertise] |
+| Community and product leadership | [Name; location; experience working with Deaf learners] |
+| AI and computer vision | [Name; model development and evaluation experience] |
+| Application engineering | [Name; browser development and deployment experience] |
+| Learning design and sign-language review | [Confirmed tutor/member; role; regional expertise] |
 
-Speaker note: These are suggested responsibilities, not claims about the current team. One person may cover multiple roles. The repository demonstrates technical implementation but does not establish member identities, biographies, or advisory relationships. Obtain permission before naming advisers.
+Speaker note: Country representation is team-reported. Do not infer names, qualifications, university backing, or international delivery partnerships from it. Include the actual people, responsibilities, and relevant achievements before submission.
 
-## Slide 9 — Future plan and the climate opportunity
+## Slide 9 — Future plan and ask
 
-**Validate the learning product, then test a distinct climate preparedness module.**
+**Prove value in Gorontalo, then expand with local Deaf leadership.**
 
-- **Months 0–3, proposed:** confirm Deaf educator participation, review references, benchmark held-out signers, and agree school pilots.
-- **Months 3–6, proposed:** run the learning pilot; improve feedback and lesson content; test teacher reporting and offline requirements.
-- **Months 6–12, conditional:** co-design accessible flood and heat preparedness lessons with Deaf educators and local disaster practitioners; test comprehension and supervised drill participation before expansion.
-- **Scaling gate:** expand to additional schools only after evidence of learning value, acceptable recognition behavior, and sustainable support cost.
+- **Community pilot:** document participation, assess vocabulary learning, and review feedback with adult learners and tutors.
+- **School validation:** adapt content and facilitation for younger students with SLB Negeri Kota Gorontalo; evaluate before expanding to other SLBs.
+- **Product improvement:** validate regional references, strengthen model performance across users and devices, and test low-bandwidth and offline requirements.
+- **Regional growth:** explore India and Pakistan through the team’s networks, with local sign-language content and new evaluation in each setting.
 
-Climate hypothesis: visual, BISINDO-accessible preparedness lessons could help learners understand local climate hazards and planned responses. Fingerspelling alone is insufficient; the extension needs reviewed sign-language videos, visual scenarios, and locally correct guidance.
+**Ask:** pilot and evaluation support, paid Deaf tutor participation, access to suitable devices, and [budget based on the agreed work plan].
 
-UNDRR's 2023 global disability survey found 84% of respondents lacked a personal disaster preparedness plan. This is global survey context, not an Indonesian or Deaf-specific prevalence estimate. [UNDRR survey announcement](https://iddrr.undrr.org/news/world-must-act-unacceptable-failures-protect-persons-disabilities-disasters).
-
-**Proposed ask:** school pilot hosts, paid Deaf educator input, and [budget to be calculated from the agreed work plan].
-
-Speaker note: The app currently has no climate module, emissions accounting, or measured preparedness outcome. This is a proposed adaptation education pathway, not proven climate impact. If the competition requires an existing climate solution, confirm eligibility before presenting Smartclusive as one.
+Speaker note: A browser interface does not establish offline operation, low bandwidth, or easy transfer between sign languages. Employment readiness is a longer-term ambition; the initial evidence should concern literacy and independent task completion.
