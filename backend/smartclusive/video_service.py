@@ -4,10 +4,47 @@ from smartclusive.quiz_service import video_quiz_items
 
 
 VIDEOS = [
+    # BISINDO lessons on the Smart Clusive YouTube channel (@SmartClusive).
+    {
+        "id": "v-bisindo-intro",
+        "title": "Pengenalan BISINDO",
+        "type": "letters",
+        "lang": "bisindo",
+        "url": "https://youtu.be/dEVlp9MpDyw",
+        "captionsUrl": "",
+    },
+    {
+        "id": "v-bisindo-numbers",
+        "title": "Angka dalam BISINDO & Bahasa Inggris",
+        "type": "numbers",
+        "lang": "bisindo",
+        "url": "https://youtu.be/ERpjYuyX3_o",
+        "captionsUrl": "",
+    },
+    {
+        "id": "v-bisindo-public-signs",
+        "title": "Rambu & Petunjuk Umum",
+        "type": "words",
+        "lang": "bisindo",
+        "category": "public-signs",
+        "url": "https://youtu.be/terSJ-XdI-s",
+        "captionsUrl": "",
+    },
+    {
+        "id": "v-bisindo-public-places",
+        "title": "Tempat Umum",
+        "type": "words",
+        "lang": "bisindo",
+        "category": "public-places",
+        "url": "https://youtu.be/Afea_G4xHB8",
+        "captionsUrl": "",
+    },
+    # ASL lessons.
     {
         "id": "v-letters",
         "title": "Alfabet ASL",
         "type": "letters",
+        "lang": "asl",
         "url": "https://youtu.be/6byePgEZT2s",
         "captionsUrl": "",
     },
@@ -15,6 +52,7 @@ VIDEOS = [
         "id": "v-numbers",
         "title": "Angka ASL",
         "type": "numbers",
+        "lang": "asl",
         "url": "/mock/numbers.mp4",
         "captionsUrl": "/mock/numbers.id.vtt",
     },
@@ -22,6 +60,7 @@ VIDEOS = [
         "id": "v-words",
         "title": "Kata-kata ASL",
         "type": "words",
+        "lang": "asl",
         "url": "/mock/words.mp4",
         "captionsUrl": "/mock/words.id.vtt",
     },
@@ -48,7 +87,7 @@ def complete_video(student, video_id: str) -> tuple:
     vp.quiz_result = None
     db.session.commit()
 
-    items = video_quiz_items(video["type"])
+    items = video_quiz_items(video["type"], video.get("category"))
     return {"completed": True, "quiz": {"quizId": f"vq-{video_id}", "items": items}}, None
 
 

@@ -383,7 +383,8 @@ def test_videos_flow(client):
     r = client.get("/api/videos", headers=h)
     assert r.status_code == 200
     videos = r.get_json()["videos"]
-    assert {video['id'] for video in videos} == {'v-letters', 'v-numbers', 'v-words'}
+    assert {'v-letters', 'v-numbers', 'v-words'} <= {video['id'] for video in videos}
+    assert {video['lang'] for video in videos} == {'asl', 'bisindo'}
 
     r = client.post(f"/api/videos/{videos[0]['id']}/complete", headers=h)
     assert r.status_code == 200

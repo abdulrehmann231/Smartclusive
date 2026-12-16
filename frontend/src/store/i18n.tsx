@@ -41,6 +41,8 @@ const DICT: Dict = {
   'auth.processing': { id: 'Memproses…', en: 'Processing…' },
   'auth.register.btn': { id: 'Daftar', en: 'Register' },
   'auth.haveAccount': { id: 'Sudah punya akun?', en: 'Already have an account?' },
+  'auth.showPassword': { id: 'Tampilkan kata sandi', en: 'Show password' },
+  'auth.hidePassword': { id: 'Sembunyikan kata sandi', en: 'Hide password' },
   'auth.noAccount': { id: 'Belum punya akun?', en: "Don't have an account?" },
 
   // Forgot password

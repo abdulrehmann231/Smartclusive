@@ -7,6 +7,7 @@ import { ThemeProvider } from './store/theme'
 import { Nav } from './components/Nav'
 import { ForgotPassword, Login, Register } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
+import { Landing } from './pages/Landing'
 import { Cards } from './pages/Cards'
 import { WordBank } from './pages/WordBank'
 import { Capture } from './pages/Capture'
@@ -38,11 +39,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 const guard = (el: React.ReactNode) => <RequireAuth>{el}</RequireAuth>
 
-// Home: straight to login when logged out, the dashboard when in.
+// Home: a short welcome page when logged out, the dashboard when in.
 function Home() {
   const { student, loading } = useAuth()
   if (loading) return <div className="state"><div className="spinner" />…</div>
-  return student ? <Dashboard /> : <Navigate to="/login" replace />
+  return student ? <Dashboard /> : <Landing />
 }
 
 export default function App() {
