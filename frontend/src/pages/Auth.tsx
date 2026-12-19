@@ -5,6 +5,7 @@ import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { Alert } from '../components/StateViews'
 import { Mascot } from '../components/Mascot'
+import { PasswordInput } from '../components/PasswordInput'
 
 function validEmail(v: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
@@ -95,9 +96,8 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
         <div className="field">
           <label htmlFor="password">{t('auth.password')}</label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             className={'input' + (errors.password ? ' input--error' : '')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -357,9 +357,8 @@ export function ForgotPassword() {
 
           <div className="field">
             <label htmlFor="fp-password">{t('auth.newPassword')}</label>
-            <input
+            <PasswordInput
               id="fp-password"
-              type="password"
               autoComplete="new-password"
               autoFocus
               className={'input' + (errors.password ? ' input--error' : '')}
@@ -372,9 +371,8 @@ export function ForgotPassword() {
 
           <div className="field">
             <label htmlFor="fp-confirm">{t('auth.confirmPassword')}</label>
-            <input
+            <PasswordInput
               id="fp-confirm"
-              type="password"
               autoComplete="new-password"
               className={'input' + (errors.confirm ? ' input--error' : '')}
               value={confirm}

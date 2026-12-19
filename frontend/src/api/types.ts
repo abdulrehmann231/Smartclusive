@@ -36,12 +36,20 @@ export interface CardOption {
   id: string
   english: string
   image: string
+  emoji?: string // picture shown on the option before guessing
 }
 
 export interface Card {
   cardId: string
+  wordId?: string // identifies the word: several words can share an Indonesian meaning
+  category?: string
   indonesian: string
   options: CardOption[] // exactly 4
+}
+
+export interface CardRequest {
+  category?: string // a category id, or 'all'
+  word?: string // learn this English word
 }
 
 export interface GuessResult {
@@ -86,6 +94,8 @@ export interface Video {
   id: string
   title: string
   type: 'letters' | 'numbers' | 'words'
+  /** Sign language the lesson teaches. Older backends leave it out. */
+  lang?: 'bisindo' | 'asl'
   url: string
   captionsUrl: string
   completed: boolean

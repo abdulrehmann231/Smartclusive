@@ -7,7 +7,9 @@ import { ThemeProvider } from './store/theme'
 import { Nav } from './components/Nav'
 import { ForgotPassword, Login, Register } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
+import { Landing } from './pages/Landing'
 import { Cards } from './pages/Cards'
+import { WordBank } from './pages/WordBank'
 import { Capture } from './pages/Capture'
 import { Quiz } from './pages/Quiz'
 import { Videos } from './pages/Videos'
@@ -37,11 +39,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 const guard = (el: React.ReactNode) => <RequireAuth>{el}</RequireAuth>
 
-// Home: straight to login when logged out, the dashboard when in.
+// Home: a short welcome page when logged out, the dashboard when in.
 function Home() {
   const { student, loading } = useAuth()
   if (loading) return <div className="state"><div className="spinner" />…</div>
-  return student ? <Dashboard /> : <Navigate to="/login" replace />
+  return student ? <Dashboard /> : <Landing />
 }
 
 export default function App() {
@@ -58,6 +60,7 @@ export default function App() {
             {!DEMO_MODE && <Route path="/forgot-password" element={<ForgotPassword />} />}
             <Route path="/" element={<Home />} />
             <Route path="/learn/cards" element={guard(<Cards />)} />
+            <Route path="/words" element={guard(<WordBank />)} />
             <Route path="/learn/capture" element={guard(<Capture />)} />
             <Route path="/test" element={guard(<Suspense fallback={<p>Loading BISINDO test…</p>}><BisindoTest /></Suspense>)} />
             <Route path="/v2/test" element={guard(<Suspense fallback={<p>Loading BISINDO test…</p>}><BisindoTest /></Suspense>)} />
