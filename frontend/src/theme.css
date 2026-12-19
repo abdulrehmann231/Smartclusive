@@ -1402,20 +1402,17 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
 .dtopic .cat-card__bar, .dtopic small { flex-basis: 100%; }
 
 /* ---------------- Navigation bar with seven links ---------------- */
-/* The links never run under the buttons on the right: the bar gets wider on big screens,
-   the tagline wraps, and smaller screens drop extras step by step. */
+/* Give the seven links room while the translated tagline wraps beside the logo. */
 @media (min-width: 761px) {
   .nav__inner { max-width: 1680px; gap: 18px; }
   .brand { flex: 0 1 auto; min-width: 0; }
+  .brand__logo { flex: none; }
   .brand > span:last-child { min-width: 0; }
-  .brand__tag { white-space: normal; max-width: 230px; line-height: 1.25; margin-top: 1px; }
-  .nav__links { gap: clamp(12px, 1.3vw, 24px); }
+  .brand__tag { display: block; white-space: normal; max-width: 250px; line-height: 1.25; margin-top: 1px; }
+  .nav__links { min-width: max-content; gap: clamp(12px, 1.3vw, 24px); }
   .nav__right { gap: 10px; }
 }
-@media (min-width: 761px) and (max-width: 1360px) {
-  .brand__tag { display: none; }
-}
-@media (min-width: 761px) and (max-width: 1180px) {
+@media (min-width: 761px) and (max-width: 1240px) {
   .nav__inner { padding: 0 12px; gap: 12px; }
   .nav__link { font-size: 14px; }
   .nav__right { gap: 6px; }
@@ -1426,6 +1423,8 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
 }
 /* Tablets: icons only. The label stays for screen readers. */
 @media (min-width: 761px) and (max-width: 980px) {
+  .nav__links { gap: 8px; }
+  .nav__links .nav__link { padding-inline: 1px; }
   .nav__links .nav__icon { display: inline; font-size: 20px; }
   .nav__links .nav__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
