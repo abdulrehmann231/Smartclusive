@@ -9,8 +9,8 @@ import { VideoPlayer } from '../components/VideoPlayer'
 import { QuizRunner } from '../components/QuizRunner'
 import { Pic } from '../components/Pic'
 
-// Every current lesson teaches ASL; BISINDO lessons are recognized by title.
-const isBisindo = (v: Video) => /bisindo/i.test(v.title)
+// Lessons say which sign language they teach; older backends only have it in the title.
+const isBisindo = (v: Video) => (v.lang ? v.lang === 'bisindo' : /bisindo/i.test(v.title))
 
 export function Videos() {
   const { t } = useI18n()

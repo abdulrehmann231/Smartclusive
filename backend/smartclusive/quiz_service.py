@@ -86,7 +86,7 @@ def finish_quiz(student, quiz_id: str) -> tuple:
     }, None
 
 
-def video_quiz_items(video_type: str) -> list:
+def video_quiz_items(video_type: str, category: Optional[str] = None) -> list:
     if video_type == "letters":
         return [
             {"id": _item_id(), "kind": "letter", "prompt": l}
@@ -99,6 +99,9 @@ def video_quiz_items(video_type: str) -> list:
         ]
     # 'words' (or any future spelling video): quiz on whole-word fingerspelling.
     words = get_dictionary().all()
+    # A lesson about one topic quizzes the words of that topic.
+    in_topic = [w for w in words if category and w.get("category") == category]
+    words = in_topic or words
     chosen = random.sample(words, min(Config.VIDEO_QUIZ_LENGTH, len(words))) if words else []
     return [
         {"id": _item_id(), "kind": "word", "prompt": w["english"].upper()}

@@ -94,6 +94,8 @@ export interface Video {
   id: string
   title: string
   type: 'letters' | 'numbers' | 'words'
+  /** Sign language the lesson teaches. Older backends leave it out. */
+  lang?: 'bisindo' | 'asl'
   url: string
   captionsUrl: string
   completed: boolean

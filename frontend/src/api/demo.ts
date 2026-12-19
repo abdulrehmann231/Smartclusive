@@ -96,12 +96,17 @@ const deck: DeckWord[] = [
   return { id: `dw-${english}`, indonesian: w.indonesian, english, image: wordImage(w), mastery, learnedAt: daysAgo(days) }
 })
 
-// No BISINDO lesson videos yet.
+// BISINDO lessons from the Smart Clusive YouTube channel, then ASL.
 const VIDEOS: Video[] = [
+  { id: 'v-bisindo-intro', title: 'Pengenalan BISINDO', type: 'letters', lang: 'bisindo', url: 'https://youtu.be/dEVlp9MpDyw', captionsUrl: '', completed: false },
+  { id: 'v-bisindo-numbers', title: 'Angka dalam BISINDO & Bahasa Inggris', type: 'numbers', lang: 'bisindo', url: 'https://youtu.be/ERpjYuyX3_o', captionsUrl: '', completed: false },
+  { id: 'v-bisindo-public-signs', title: 'Rambu & Petunjuk Umum', type: 'words', lang: 'bisindo', url: 'https://youtu.be/terSJ-XdI-s', captionsUrl: '', completed: false },
+  { id: 'v-bisindo-public-places', title: 'Tempat Umum', type: 'words', lang: 'bisindo', url: 'https://youtu.be/Afea_G4xHB8', captionsUrl: '', completed: false },
   {
     id: 'v-letters',
     title: 'Alfabet ASL',
     type: 'letters',
+    lang: 'asl',
     url: 'https://youtu.be/6byePgEZT2s',
     captionsUrl: '',
     completed: false,
