@@ -86,11 +86,29 @@ function card(slide, x, y, w, h, opts = {}) {
   }
 }
 
-function source(slide, text) {
-  slide.addText("Sources: " + text, {
-    x: 0.6, y: 6.55, w: 12.1, h: 0.35, fontFace: FONT, fontSize: 9, color: C.dim,
+// Verified references (checked Dec 2026). Each key is used on the slides as a
+// clickable source label and listed in full in the speaker notes.
+const REF = {
+  ski: ["[1] Kemenkes SKI 2023 via Databoks (Jul 2024)", "https://databoks.katadata.co.id/en/consumer-services/statistics/66a13e9eb02df/indonesias-disability-prevalence-in-2023"],
+  regsosek: ["[2] Bapppeda Prov. Gorontalo policy brief, Regsosek 2022 data (2025)", "https://bapppeda.gorontaloprov.go.id/rinovgo/storage/policy_briefs/1739502712_PEMENUHAN%20AKSES%20LAYANAN%20PENDIDIKAN%20KHUSUS%20DI%20PROVINSI%20GORONTALO.pdf"],
+  bps: ["[3] BPS via ANTARA (Jun 2025)", "https://en.antaranews.com/news/361361/mpr-calls-for-expanding-higher-education-access-for-disabled"],
+  sakernas: ["[4] BPS Sakernas Aug 2025 via Kemnaker / InfoPublik (Nov 2026)", "https://infopublik.id/kategori/nasional-ekonomi-bisnis/998056/kemnaker-perluas-pelatihan-vokasi-disabilitas-baru-3358-persen-terserap-di-sektor-formal"],
+  jbi: ["[5] Kemenko PMK, Selaras Bahasa Isyarat (Oct 2025)", "https://www.kemenkopmk.go.id/kemenko-pmk-bergerak-bersama-wujudkan-selaras-bahasa-isyarat"],
+  wfd: ["[6] WFD Ordinary Members", "https://wfdeaf.org/our-members/ordinary-members/"],
+};
+
+function source(slide, keys) {
+  const runs = [{ text: "Sources:  ", options: { bold: true } }];
+  keys.forEach((k, i) => {
+    const [label, url] = REF[k];
+    runs.push({ text: label, options: { hyperlink: { url, tooltip: url }, color: C.muted } });
+    if (i < keys.length - 1) runs.push({ text: "   ·   " });
+  });
+  slide.addText(runs, {
+    x: 0.6, y: 6.5, w: 12.1, h: 0.4, fontFace: FONT, fontSize: 9, color: C.dim,
     margin: 0, valign: "bottom",
   });
+  slide.addNotes("Sources:\n" + keys.map((k) => `${REF[k][0]}: ${REF[k][1]}`).join("\n"));
 }
 
 function pill(slide, x, y, w, text, color) {
@@ -183,10 +201,10 @@ function numberBadge(slide, x, y, n, color) {
   );
 
   const stats = [
-    ["0.4%", "of Indonesians (age 1+) live with hearing disability, and only 4.1% use a hearing aid", "SKI 2023", C.cyan],
-    ["24,344", "persons with disabilities in Gorontalo Province, our pilot region", "Regsosek 2022", C.amber],
-    ["2.8%", "of Indonesians with disabilities complete higher education", "BPS 2025", C.cyan],
-    ["52.65%", "of working persons with disabilities rely on informal livelihoods", "BPS Sakernas 2025", C.amber],
+    ["0.4%", "of Indonesians aged 1+ have a hearing disability, and only 4.1% of them use a hearing aid", "[1] SKI 2023", C.cyan],
+    ["24,344", "persons with disabilities in Gorontalo, our pilot region. 2,946 have never attended school", "[2] Regsosek 2022", C.amber],
+    ["2.8%", "of Indonesia's 17.9 million persons with disabilities have completed higher education", "[3] BPS", C.cyan],
+    ["66.48%", "of 1.17 million workers with disabilities are in informal jobs, without secure employment", "[4] Sakernas Aug 2025", C.amber],
   ];
   stats.forEach(([big, txt, src, col], i) => {
     const x = 0.6 + i * 3.08, y = 3.15, w = 2.86, h = 3.1;
@@ -196,7 +214,7 @@ function numberBadge(slide, x, y, n, color) {
     s.addText(txt, { x: x + 0.3, y: y + 1.4, w: w - 0.55, h: 1.2, fontFace: FONT, fontSize: 13, color: C.white, margin: 0, valign: "top" });
     s.addText(src, { x: x + 0.3, y: y + 2.6, w: w - 0.5, h: 0.3, fontFace: FONT, fontSize: 10, color: C.muted, margin: 0 });
   });
-  source(s, "Kemenkes SKI 2023; Regsosek 2022 via Kemendukbangga Gorontalo; BPS 2025 via JPKK UNP; BPS Sakernas Aug 2025 via ANTARA.");
+  source(s, ["ski", "regsosek", "bps", "sakernas"]);
 }
 
 // =====================================================================
@@ -213,12 +231,12 @@ function numberBadge(slide, x, y, n, color) {
   s.addText("certified sign language interpreter per Deaf citizens", {
     x: 0.9, y: 3.7, w: 4.4, h: 0.7, fontFace: FONT, fontSize: 15, color: C.white, margin: 0, valign: "top",
   });
-  s.addText("Only ~500 certified interpreters (JBI) serve all of Indonesia, so human-led instruction cannot scale outside Java.", {
+  s.addText("Only ~500 certified interpreters (JBI) serve 1.92 million Deaf Indonesians. WHO recommends 1 per 100 [5].", {
     x: 0.9, y: 4.55, w: 4.4, h: 1.2, fontFace: FONT, fontSize: 12, color: C.muted, margin: 0, valign: "top",
   });
 
   const gaps = [
-    ["8 SLBs · 243 students", "The only special schools in Gorontalo Province, vs. 71 SMA and 59 SMK."],
+    ["Only 8 special schools (SLB)", "in all of Gorontalo, and 80.3% of their 213 educators are not certified [2]."],
     ["Audio-centric EdTech", "Mainstream English apps rely on listening and speaking drills."],
     ["Static sign dictionaries", "Videos and charts give no feedback on whether a learner signs correctly."],
     ["No adult pathway", "Deaf adults outside school have no self-paced tool for practical English."],
@@ -230,7 +248,7 @@ function numberBadge(slide, x, y, n, color) {
     s.addText(t, { x: 6.85, y: y + 0.1, w: 5.7, h: 0.38, fontFace: FONT, fontSize: 15, bold: true, color: C.white, margin: 0 });
     s.addText(d, { x: 6.85, y: y + 0.47, w: 5.7, h: 0.38, fontFace: FONT, fontSize: 12, color: C.muted, margin: 0 });
   });
-  source(s, "Kemenko PMK RI (Oct 2025); Kemendikdasmen PAUDpedia (Oct 2025); SiapGo Pemprov Gorontalo (T3 2026); BPMP Gorontalo LAKIN 2024.");
+  source(s, ["jbi", "regsosek"]);
 }
 
 // =====================================================================
@@ -325,9 +343,10 @@ function numberBadge(slide, x, y, n, color) {
   s.addText("YOLOv8 with a CLIP fallback identifies everyday objects so vocabulary is linked to the learner's real surroundings.", {
     x: 8.1, y: 5.0, w: 4.45, h: 0.7, fontFace: FONT, fontSize: 11, color: C.white, margin: 0, valign: "top",
   });
-  s.addText("Why AI? 1 interpreter per 3,840 Deaf citizens. AI gives every learner a practice partner that is always available.", {
+  s.addText("Why AI? 1 interpreter per 3,840 Deaf citizens [5]. AI gives every learner a practice partner that is always available.", {
     x: 8.1, y: 5.7, w: 4.45, h: 0.6, fontFace: FONT, fontSize: 11, italic: true, color: C.muted, margin: 0, valign: "top",
   });
+  source(s, ["jbi"]);
 }
 
 // =====================================================================
@@ -379,7 +398,7 @@ function numberBadge(slide, x, y, n, color) {
   header(s, "Traction & partners", "Co-designed with the Deaf community from day one", "Mitra: dirancang bersama komunitas Tuli Gorontalo");
 
   // left: product status
-  card(s, 0.6, 2.2, 4.3, 4.2, { fill: C.navy2, border: C.cyan });
+  card(s, 0.6, 2.2, 4.3, 3.88, { fill: C.navy2, border: C.cyan });
   pill(s, 0.9, 2.5, 1.7, "MVP LIVE", C.cyan);
   s.addText("smartclusive.vercel.app", { x: 0.9, y: 3.05, w: 3.9, h: 0.45, fontFace: FONT, fontSize: 18, bold: true, color: C.white, margin: 0 });
   const live = [
@@ -394,21 +413,22 @@ function numberBadge(slide, x, y, n, color) {
 
   // right: partner timeline
   const partners = [
-    ["ACTIVE", "DPD GERKATIN Provinsi Gorontalo", "Deaf welfare association (WFD-affiliated). Pilot testers and Deaf sign language tutors.", C.cyan],
+    ["ACTIVE", "DPD GERKATIN Provinsi Gorontalo", "Gorontalo chapter of GERKATIN, Indonesia's national member of the WFD since 1983 [6]. Pilot testers and Deaf tutors.", C.cyan],
     ["ACTIVE", "Rangkul Asa", "Local disability advocacy community supporting outreach and co-design.", C.cyan],
-    ["NEXT", "SLB Negeri Kota Gorontalo", "Accredited A special school with a computer lab, the first classroom roll-out.", C.amber],
+    ["NEXT", "SLB Negeri Kota Gorontalo", "Public special school in Gorontalo City, our first classroom roll-out.", C.amber],
     ["ALIGNED", "UNG · Provincial agencies", "Universitas Negeri Gorontalo, Dinas Dikbud and Dinas PPPA-PMD.", C.muted],
   ];
   partners.forEach(([tag, name, d, col], i) => {
-    const y = 2.2 + i * 1.06;
-    card(s, 5.15, y, 7.58, 0.92);
+    const y = 2.2 + i * 1.0;
+    card(s, 5.15, y, 7.58, 0.88);
     s.addText(tag, { x: 5.35, y: y + 0.12, w: 1.2, h: 0.3, fontFace: FONT, fontSize: 10, bold: true, color: col, charSpacing: 2, margin: 0 });
     s.addText(name, { x: 6.6, y: y + 0.1, w: 6.0, h: 0.36, fontFace: FONT, fontSize: 15, bold: true, color: C.white, margin: 0 });
     s.addText(d, { x: 6.6, y: y + 0.47, w: 6.0, h: 0.38, fontFace: FONT, fontSize: 11, color: C.muted, margin: 0 });
   });
   s.addText("Model: B2B2C. We reach Deaf learners through community organisations, special schools and local government.", {
-    x: 0.6, y: 6.5, w: 12.1, h: 0.4, fontFace: FONT, fontSize: 11, italic: true, color: C.muted, margin: 0,
+    x: 0.6, y: 6.13, w: 12.1, h: 0.3, fontFace: FONT, fontSize: 11, italic: true, color: C.muted, margin: 0,
   });
+  source(s, ["wfd"]);
 }
 
 // =====================================================================
