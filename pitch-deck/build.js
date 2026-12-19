@@ -548,4 +548,24 @@ function numberBadge(slide, x, y, n, color) {
 }
 
 const out = path.join(__dirname, "SmartClusive_PitchDeck.pptx");
-pptx.writeFile({ fileName: out }).then(() => console.log("Wrote " + out));
+// Repackage for strict readers (PowerPoint, Keynote, Google Slides):
+// [Content_Types].xml first, no folder entries, DEFLATE compression, and no
+// content-type overrides that point at parts that do not exist.
+const JSZip = require("jszip");
+(async () => {
+  const buf = await pptx.write({ outputType: "nodebuffer" });
+  const src = await JSZip.loadAsync(buf);
+  const names = Object.keys(src.files).filter((n) => !src.files[n].dir);
+  let ct = await src.file("[Content_Types].xml").async("string");
+  ct = ct.replace(/<Override PartName="([^"]+)"[^>]*\/>/g, (m, part) =>
+    names.includes(part.replace(/^\//, "")) ? m : "");
+  const outZip = new JSZip();
+  outZip.file("[Content_Types].xml", ct, { createFolders: false });
+  for (const n of names) {
+    if (n === "[Content_Types].xml") continue;
+    outZip.file(n, await src.file(n).async("nodebuffer"), { createFolders: false });
+  }
+  const data = await outZip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } });
+  require("fs").writeFileSync(out, data);
+  console.log("Wrote " + out);
+})();
