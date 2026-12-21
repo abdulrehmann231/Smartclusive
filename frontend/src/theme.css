@@ -1492,3 +1492,49 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
   .signy-greeter .signy { width: 76px !important; height: 90px !important; }
 }
 @media (prefers-reduced-motion: reduce) { .signy-greeter__btn, .signy-greeter__bubble { transition: none; animation: none; } }
+
+/* ================ Raised 3D look ================ */
+/* Buttons and tappable cards stand on a solid darker edge and sink into it when pressed.
+   Headings use a rounded, heavy font with a soft drop. */
+:root {
+  --font-display: "Nunito", "Inter", system-ui, sans-serif;
+  --depth: 4px;
+  --edge-line: #c9d8e8;
+}
+:root[data-theme="dark"] { --edge-line: #0a1236; }
+
+h1, h2, h3, .card__title, .dhero h1, .home-min__hook, .page-head h1, .landing__title { font-family: var(--font-display); font-weight: 900; letter-spacing: -.2px; }
+.dhero h1, .home-min__hook, .ask h2, .word-ask h2 { text-shadow: 0 3px 0 rgba(10, 20, 70, .22); }
+.dhero h1 { text-shadow: 0 4px 0 rgba(0, 0, 0, .25); }
+
+/* Buttons */
+.btn { font-family: var(--font-display); font-weight: 900; letter-spacing: .2px; border-radius: 16px;
+  transition: transform .08s ease, box-shadow .08s ease, background .15s; }
+.btn--primary { box-shadow: 0 var(--depth) 0 color-mix(in srgb, var(--brand) 55%, #000); }
+.btn--accent { box-shadow: 0 var(--depth) 0 color-mix(in srgb, var(--accent) 62%, #6b5a00); }
+.btn--ghost { box-shadow: 0 var(--depth) 0 var(--brand-100); }
+.btn--danger { box-shadow: 0 var(--depth) 0 color-mix(in srgb, var(--danger) 60%, #000); }
+.btn--primary:hover:not(:disabled), .btn--accent:hover:not(:disabled), .btn--ghost:hover:not(:disabled) { transform: translateY(-1px); }
+.btn--primary:active:not(:disabled), .btn--accent:active:not(:disabled),
+.btn--ghost:active:not(:disabled), .btn--danger:active:not(:disabled) { transform: translateY(var(--depth)); box-shadow: 0 0 0 transparent; }
+.btn:disabled { box-shadow: none; }
+
+/* Tappable cards */
+.dact, .dtopic, .cat-card, .choice, .qmode, .word-tile, .wcard, .tile, .deck-tabs button, .deck-tag button {
+  border: 2px solid var(--line); box-shadow: 0 5px 0 var(--edge-line);
+  transition: transform .08s ease, box-shadow .08s ease, border-color .15s; }
+.dact { border-color: color-mix(in srgb, var(--edge) 45%, transparent); box-shadow: 0 5px 0 var(--edge); }
+.dact:hover, .dtopic:hover, .cat-card:hover, .choice:hover:not(:disabled), .word-tile:hover, .tile:hover:not(:disabled) { transform: translateY(-2px); }
+.dact:active, .dtopic:active, .cat-card:active, .choice:active:not(:disabled), .qmode:active,
+.word-tile:active, .wcard:active, .tile:active:not(:disabled), .deck-tabs button:active, .deck-tag button:active {
+  transform: translateY(5px); box-shadow: 0 0 0 transparent; }
+.choice.is-correct { box-shadow: 0 5px 0 #23a55a; }
+.choice.is-wrong, .tile--wrong { box-shadow: 0 5px 0 #d64545; }
+
+/* Static panels get a gentler edge so they read as raised too. */
+.dstat, .card { box-shadow: 0 4px 0 var(--edge-line); border: 2px solid var(--line); }
+.dhero { box-shadow: 0 6px 0 #0e1c5e; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .dact, .dtopic, .cat-card, .choice, .qmode, .word-tile, .wcard, .tile { transition: none; }
+}
