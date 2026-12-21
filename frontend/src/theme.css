@@ -1464,3 +1464,12 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
 .signpad__mascot--confused { place-items: end start; padding: 10px; animation: signy-in .15s ease-out; }
 @keyframes signy-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .signpad__mascot { animation: none; } }
+
+/* ---------------- New logo in the navigation bar ---------------- */
+/* The logo already holds Signy and "SmartClusive" (white and yellow), drawn for a dark bar. */
+.brand__wordmark { display: block; height: 50px; width: auto; margin: -4px 0 -2px -4px; }
+.brand__icon { display: none; width: 44px; height: 44px; flex: none; }
+.brand__name { line-height: 0; }
+@media (min-width: 761px) and (max-width: 1060px) { .brand__icon { display: block; } }
+@media (max-width: 760px) { .brand__wordmark { height: 36px; } }
+@media (max-width: 420px) { .brand__icon { display: block; width: 38px; height: 38px; } }

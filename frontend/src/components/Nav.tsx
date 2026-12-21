@@ -3,7 +3,6 @@ import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
 import { LangSwitcher } from './LangSwitcher'
 import { ThemeToggle } from './ThemeToggle'
-import { MascotSvg } from './MascotSvg'
 import { DEMO_MODE } from '../config'
 import { setSignLang, useSignLang } from '../store/signLang'
 
@@ -31,12 +30,13 @@ export function Nav() {
   return (
     <header className="nav">
       <div className="nav__inner">
-        <NavLink to="/" className="brand">
-          <span className="brand__logo brand__logo--mascot">
-            <MascotSvg size={40} wave={false} />
-          </span>
+        <NavLink to="/" className="brand" aria-label="Smart Clusive">
+          {/* Narrow bars show only the icon; otherwise the full logo with the wordmark. */}
+          <img className="brand__icon" src="/logo/smartclusive-icon.svg" alt="" width={44} height={44} />
           <span>
-            <div className="brand__name">Smart Clusive</div>
+            <div className="brand__name">
+              <img className="brand__wordmark" src="/logo/smartclusive-logo.svg" alt="" width={162} height={45} />
+            </div>
             <div className="brand__tag">{t('nav.tag', { sign: t(`sign.${lang}`) })}</div>
           </span>
         </NavLink>
