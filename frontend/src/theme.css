@@ -1452,3 +1452,8 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
 .home-min__actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .home-min__actions .btn { min-width: 160px; }
 :root[data-theme="dark"] .home-min__tag { color: var(--brand); }
+
+/* ---------------- Signy, the animated mascot ---------------- */
+/* The box keeps its size before the picture or video loads, so nothing jumps. */
+.signy { display: inline-block; flex: none; position: relative; pointer-events: none; }
+.signy > video, .signy > img { display: block; width: 100%; height: 100%; object-fit: contain; background: transparent; }

@@ -4,7 +4,7 @@ import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { Alert } from '../components/StateViews'
-import { Mascot } from '../components/Mascot'
+import { MascotSvg } from '../components/MascotSvg'
 import { PasswordInput } from '../components/PasswordInput'
 
 function validEmail(v: string) {
@@ -56,7 +56,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     <div className="page page--narrow">
       <div className="center anim-up" style={{ marginBottom: 18 }}>
         <div style={{ marginBottom: 6 }}>
-          <Mascot size={92} float wave />
+          <MascotSvg size={92} float wave />
         </div>
         <p className="auth-hook">{t('nav.hook')}</p>
         <p className="auth-tag">{t('nav.tag', { sign: t(`sign.${lang}`) })}</p>
@@ -266,7 +266,7 @@ export function ForgotPassword() {
     <div className="page page--narrow">
       <div className="center anim-up" style={{ marginBottom: 18 }}>
         <div style={{ marginBottom: 6 }}>
-          <Mascot size={92} float />
+          <MascotSvg size={92} float />
         </div>
         <h1 style={{ marginBottom: 4 }}>{t('auth.forgot.title')}</h1>
         {step === 'email' && <p className="muted">{t('auth.forgot.subtitle')}</p>}

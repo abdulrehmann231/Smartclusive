@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
-import { Mascot } from '../components/Mascot'
+import { MascotSvg } from '../components/MascotSvg'
 
 // Public first page before login: one message and two buttons.
 export function Landing() {
@@ -9,7 +9,7 @@ export function Landing() {
   const lang = useSignLang()
   return (
     <div className="home-min">
-      <Mascot size={150} wave />
+      <MascotSvg size={150} wave />
       <h1 className="home-min__hook">{t('nav.hook')}</h1>
       <p className="home-min__tag">{t('nav.tag', { sign: t(`sign.${lang}`) })}</p>
       <p className="home-min__lead">{t('land.lead')}</p>

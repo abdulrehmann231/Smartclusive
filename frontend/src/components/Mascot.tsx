@@ -1,67 +1,116 @@
-// "Signy" — the Smart Clusive mascot. A friendly character whose raised hand
-// makes an ASL-ish sign. Animated purely with CSS (float, blink, wave).
+import { useEffect, useRef, useState } from 'react'
+
+// "Signy", the Smart Clusive mascot, as short transparent animations (public/maskot/).
+// Decorative only: screen readers skip it.
+
+export type MascotAnimation = 'wave' | 'sign' | 'celebrate'
+/** Still expressions. The ekspresi/ pictures are optional: a missing one falls back to the plain mascot. */
+export type MascotStill =
+  | MascotAnimation
+  | 'senang' | 'bangga' | 'isyarat' | 'melambai' | 'bingung' | 'kaget' | 'sedih' | 'mengantuk'
+
 interface Props {
+  animation?: MascotAnimation
+  /** Show this still picture instead of an animation. */
+  still?: MascotStill
+  /** Height of the box in px. */
   size?: number
-  wave?: boolean
-  float?: boolean
+  loop?: boolean
+  /** Called when an animation that does not loop has finished. */
+  onEnded?: () => void
   className?: string
 }
 
-export function Mascot({ size = 48, wave = true, float = false, className = '' }: Props) {
+const BASE = '/maskot/'
+const VIDEO: Record<MascotAnimation, string> = {
+  wave: 'signy-melambai-transparan.webm',
+  sign: 'signy-isyarat-transparan.webm',
+  celebrate: 'signy-lompat-transparan.webm',
+}
+const POSTER: Record<MascotAnimation, string> = {
+  wave: 'signy-melambai.png',
+  sign: 'signy-isyarat.png',
+  celebrate: 'signy-lompat.png',
+}
+const EXPRESSION = ['senang', 'bangga', 'isyarat', 'melambai', 'bingung', 'kaget', 'sedih', 'mengantuk']
+const FALLBACK = 'signy.png'
+// The animation frames are 744 x 876.
+const RATIO = 744 / 876
+
+function stillSrc(still: MascotStill) {
+  if (still in POSTER) return BASE + POSTER[still as MascotAnimation]
+  return `${BASE}ekspresi/${EXPRESSION.indexOf(still) + 1}-${still}.png`
+}
+
+/** Safari and iOS cannot play VP9 WebM with transparency: they get the still picture. */
+function canPlayAlphaWebm() {
+  if (typeof document === 'undefined') return false
+  const ua = navigator.userAgent
+  const safari = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(ua) || /iP(hone|ad|od)/.test(ua)
+  if (safari) return false
+  return document.createElement('video').canPlayType('video/webm; codecs="vp9"') !== ''
+}
+
+function useReducedMotion() {
+  const query = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+  const [reduced, setReduced] = useState(query?.matches ?? false)
+  useEffect(() => {
+    if (!query) return
+    const update = () => setReduced(query.matches)
+    query.addEventListener?.('change', update)
+    return () => query.removeEventListener?.('change', update)
+  }, [query])
+  return reduced
+}
+
+/** True once the box has come near the screen, so off-screen videos are never downloaded. */
+function useNearScreen(ref: React.RefObject<HTMLElement>) {
+  const [near, setNear] = useState(typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    if (near || !ref.current) return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        setNear(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '200px' })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [near, ref])
+  return near
+}
+
+export function Mascot({ animation = 'wave', still, size = 240, loop = true, onEnded, className = '' }: Props) {
+  const box = useRef<HTMLSpanElement>(null)
+  const reduced = useReducedMotion()
+  const near = useNearScreen(box)
+  const [playable] = useState(canPlayAlphaWebm)
+  const [missing, setMissing] = useState(false)
+  const endedRef = useRef(onEnded)
+  endedRef.current = onEnded
+
+  useEffect(() => setMissing(false), [still, animation])
+
+  const showVideo = !still && !reduced && playable && near
+  const picture = missing ? BASE + FALLBACK : stillSrc(still ?? animation)
+
+  // A one-time animation shown as a still picture still ends, so the caller's flow goes on.
+  useEffect(() => {
+    if (showVideo || loop || still || !endedRef.current) return
+    const timer = window.setTimeout(() => endedRef.current?.(), 2000)
+    return () => window.clearTimeout(timer)
+  }, [showVideo, loop, still, animation])
+
   return (
-    <svg
-      className={`mascot${float ? ' mascot--float' : ''} ${className}`}
-      width={size}
-      height={size}
-      viewBox="0 0 120 120"
-      role="img"
-      aria-label="Signy, the Smart Clusive mascot"
-    >
-      <defs>
-        <linearGradient id="signyBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3db8ee" />
-          <stop offset="1" stopColor="#172983" />
-        </linearGradient>
-      </defs>
-
-      {/* body */}
-      <rect x="24" y="30" width="72" height="70" rx="30" fill="url(#signyBody)" />
-      {/* belly highlight */}
-      <ellipse cx="60" cy="72" rx="26" ry="22" fill="#effafe" opacity="0.55" />
-
-      {/* ears / antennae */}
-      <circle cx="36" cy="30" r="8" fill="#172983" />
-      <circle cx="84" cy="30" r="8" fill="#172983" />
-
-      {/* eyes (blink) */}
-      <g className="mascot__eyes">
-        <circle cx="49" cy="58" r="7" fill="#13204f" />
-        <circle cx="71" cy="58" r="7" fill="#13204f" />
-        <circle cx="51.5" cy="55.5" r="2.4" fill="#fff" />
-        <circle cx="73.5" cy="55.5" r="2.4" fill="#fff" />
-      </g>
-
-      {/* cheeks */}
-      <circle cx="41" cy="70" r="5" fill="#ffb3c7" opacity="0.85" />
-      <circle cx="79" cy="70" r="5" fill="#ffb3c7" opacity="0.85" />
-
-      {/* smile */}
-      <path d="M50 74 Q60 84 70 74" stroke="#13204f" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-
-      {/* waving hand doing a sign */}
-      <g className={wave ? 'mascot__hand' : ''} style={{ transformOrigin: '96px 44px' }}>
-        <rect x="90" y="20" width="9" height="26" rx="4.5" fill="#172983" />
-        <g fill="#f8e919" stroke="#e2d200" strokeWidth="1.5">
-          <circle cx="96" cy="18" r="11" />
-          {/* little fingers */}
-          <rect x="88" y="2" width="4.5" height="12" rx="2.2" />
-          <rect x="94" y="0" width="4.5" height="14" rx="2.2" />
-          <rect x="100" y="2" width="4.5" height="12" rx="2.2" />
-        </g>
-      </g>
-
-      {/* left arm */}
-      <rect x="21" y="60" width="9" height="24" rx="4.5" fill="#172983" transform="rotate(18 25 60)" />
-    </svg>
+    <span ref={box} className={`signy ${className}`} aria-hidden="true"
+      style={{ width: Math.round(size * RATIO), height: size }}>
+      {showVideo ? (
+        <video key={animation} src={BASE + VIDEO[animation]} poster={BASE + POSTER[animation]}
+          autoPlay muted playsInline loop={loop} preload="auto" disablePictureInPicture
+          onEnded={() => endedRef.current?.()} />
+      ) : (
+        <img src={picture} alt="" draggable={false} onError={() => setMissing(true)} />
+      )}
+    </span>
   )
 }
