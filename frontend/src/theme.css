@@ -1467,7 +1467,7 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
 
 /* ---------------- New logo in the navigation bar ---------------- */
 /* The logo already holds Signy and "SmartClusive" (white and yellow), drawn for a dark bar. */
-.brand__wordmark { display: block; height: 50px; width: auto; margin: -4px 0 -2px -4px; }
+.brand__wordmark { display: block; height: 40px; width: auto; margin-left: -3px; }
 .brand__icon { display: none; width: 44px; height: 44px; flex: none; }
 .brand__name { line-height: 0; }
 @media (min-width: 761px) and (max-width: 1060px) { .brand__icon { display: block; } }
