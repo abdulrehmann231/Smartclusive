@@ -1457,3 +1457,10 @@ a.cat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); borde
 /* The box keeps its size before the picture or video loads, so nothing jumps. */
 .signy { display: inline-block; flex: none; position: relative; pointer-events: none; }
 .signy > video, .signy > img { display: block; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+
+/* Signy reacts on the camera: a jump for a correct sign, a confused look for a wrong one. */
+.signpad__mascot { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.signpad__mascot--celebrate { background: rgba(23, 41, 131, .35); animation: signy-in .2s ease-out; }
+.signpad__mascot--confused { place-items: end start; padding: 10px; animation: signy-in .15s ease-out; }
+@keyframes signy-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .signpad__mascot { animation: none; } }
