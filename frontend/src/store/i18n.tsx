@@ -43,6 +43,9 @@ const DICT: Dict = {
   'auth.haveAccount': { id: 'Sudah punya akun?', en: 'Already have an account?' },
   'auth.showPassword': { id: 'Tampilkan kata sandi', en: 'Show password' },
   'auth.hidePassword': { id: 'Sembunyikan kata sandi', en: 'Hide password' },
+  'signy.hello': { id: 'Hello, {name}! 👋', en: 'Hello, {name}! 👋' },
+  'signy.sub': { id: 'Ayo belajar bahasa Inggris hari ini!', en: "Let's learn English today!" },
+  'signy.label': { id: 'Sapa Signy', en: 'Say hi to Signy' },
   'auth.noAccount': { id: 'Belum punya akun?', en: "Don't have an account?" },
 
   // Forgot password

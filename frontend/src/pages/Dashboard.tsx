@@ -6,7 +6,7 @@ import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { Loading, ErrorState } from '../components/StateViews'
-import { Mascot } from '../components/Mascot'
+import { SignyGreeter } from '../components/SignyGreeter'
 import { WordPic } from '../components/Pic'
 import { CATEGORIES, categoryName, wordsIn } from '../data/vocabulary'
 
@@ -129,7 +129,6 @@ export function Dashboard() {
               </Link>
             </div>
             <div className="dhero__art" aria-hidden="true">
-              <Mascot animation="wave" size={230} />
               {['A', 'B', 'C'].map((l, i) => <span key={l} className={`dhero__tile dhero__tile--${i}`}>{l}</span>)}
             </div>
           </section>
@@ -223,6 +222,7 @@ export function Dashboard() {
           </section>
         </>
       )}
+      {firstName && <SignyGreeter name={firstName} />}
     </div>
   )
 }
