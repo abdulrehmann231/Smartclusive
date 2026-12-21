@@ -4,6 +4,7 @@ import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { Alert } from '../components/StateViews'
+import { Mascot } from '../components/Mascot'
 import { MascotSvg } from '../components/MascotSvg'
 import { PasswordInput } from '../components/PasswordInput'
 
@@ -56,7 +57,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     <div className="page page--narrow">
       <div className="center anim-up" style={{ marginBottom: 18 }}>
         <div style={{ marginBottom: 6 }}>
-          <MascotSvg size={92} float wave />
+          <Mascot animation="sign" size={96} />
         </div>
         <p className="auth-hook">{t('nav.hook')}</p>
         <p className="auth-tag">{t('nav.tag', { sign: t(`sign.${lang}`) })}</p>
