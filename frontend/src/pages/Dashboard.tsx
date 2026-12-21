@@ -6,7 +6,6 @@ import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { Loading, ErrorState } from '../components/StateViews'
-import { SignyGreeter } from '../components/SignyGreeter'
 import { WordPic } from '../components/Pic'
 import { CATEGORIES, categoryName, wordsIn } from '../data/vocabulary'
 
@@ -222,7 +221,6 @@ export function Dashboard() {
           </section>
         </>
       )}
-      {firstName && <SignyGreeter name={firstName} />}
     </div>
   )
 }

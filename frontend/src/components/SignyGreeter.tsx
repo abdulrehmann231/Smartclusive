@@ -36,7 +36,7 @@ export function SignyGreeter({ name }: { name: string }) {
       )}
       <button type="button" className="signy-greeter__btn" onClick={greet} aria-label={t('signy.label')} title={t('signy.label')}>
         {/* A new key restarts the wave on every tap. */}
-        <Mascot key={waves} animation="wave" size={130} />
+        <Mascot key={waves} animation="wave" size={110} />
       </button>
     </div>
   )
