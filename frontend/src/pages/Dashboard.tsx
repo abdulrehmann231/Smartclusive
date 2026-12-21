@@ -6,7 +6,6 @@ import { useAuth } from '../store/auth'
 import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { Loading, ErrorState } from '../components/StateViews'
-import { Mascot } from '../components/Mascot'
 import { WordPic } from '../components/Pic'
 import { CATEGORIES, categoryName, wordsIn } from '../data/vocabulary'
 
@@ -129,7 +128,6 @@ export function Dashboard() {
               </Link>
             </div>
             <div className="dhero__art" aria-hidden="true">
-              <Mascot size={170} float wave />
               {['A', 'B', 'C'].map((l, i) => <span key={l} className={`dhero__tile dhero__tile--${i}`}>{l}</span>)}
             </div>
           </section>

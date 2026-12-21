@@ -5,6 +5,7 @@ import { I18nProvider, useI18n } from './store/i18n'
 import { useSignLang } from './store/signLang'
 import { ThemeProvider } from './store/theme'
 import { Nav } from './components/Nav'
+import { SignyGreeter } from './components/SignyGreeter'
 import { ForgotPassword, Login, Register } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { Landing } from './pages/Landing'
@@ -22,6 +23,8 @@ const BisindoTest = lazy(() => import('./pages/BisindoTest'))
 function Shell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n()
   const lang = useSignLang()
+  const { student } = useAuth()
+  const firstName = (student?.name ?? '').trim().split(/\s+/)[0]
   useEffect(() => { document.title = `Smart Clusive — ${t('nav.tag', { sign: t(`sign.${lang}`) })}` }, [lang, t])
   return (
     <div className="app">
@@ -33,6 +36,8 @@ function Shell({ children }: { children: React.ReactNode }) {
           <span>{t('footer.tag')}</span>
         </div>
       </footer>
+      {/* Signy waits in the corner of every page once the learner is signed in. */}
+      {firstName && <SignyGreeter name={firstName} />}
     </div>
   )
 }

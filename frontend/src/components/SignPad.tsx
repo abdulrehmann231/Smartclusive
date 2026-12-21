@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SignKind } from '../api/types'
 import { signService, type SignProgress, type SignSession } from '../services/signService'
 import { CameraView } from './CameraView'
+import { Mascot } from './Mascot'
 import { useI18n } from '../store/i18n'
 import { useSignLang } from '../store/signLang'
 import { spellable } from '../data/vocabulary'
@@ -16,6 +17,11 @@ interface Props {
 }
 
 const FRAME_INTERVAL_MS = 60
+// Signy celebrates a correct sign for this long before the page moves on.
+const CELEBRATE_MS = 1500
+// A wrong sign shows a confused Signy briefly, at most once every few seconds.
+const CONFUSED_MS = 1000
+const CONFUSED_GAP_MS = 3000
 
 export function SignPad({ target: rawTarget, kind, onComplete, onCancel, onProgress }: Props) {
   const { t } = useI18n()
@@ -34,6 +40,17 @@ export function SignPad({ target: rawTarget, kind, onComplete, onCancel, onProgr
   const [error, setError] = useState('')
   const [captureSignal, setCaptureSignal] = useState(0)
   const [attempt, setAttempt] = useState(0)
+  const [reaction, setReaction] = useState<'celebrate' | 'confused' | null>(null)
+  const reactionTimer = useRef<number | null>(null)
+  const confusedAt = useRef(-Infinity)
+  const lastFeedback = useRef<SignProgress['feedback']>(undefined)
+
+  function react(kind: 'celebrate' | 'confused', ms: number) {
+    if (reactionTimer.current !== null) window.clearTimeout(reactionTimer.current)
+    setReaction(kind)
+    reactionTimer.current = window.setTimeout(() => { reactionTimer.current = null; setReaction(null) }, ms)
+  }
+  useEffect(() => () => { if (reactionTimer.current !== null) window.clearTimeout(reactionTimer.current) }, [])
 
   const sessionRef = useRef<SignSession | null>(null)
   const timerRef = useRef<number | null>(null)
@@ -96,9 +113,16 @@ export function SignPad({ target: rawTarget, kind, onComplete, onCancel, onProgr
       const next = await session.sendFrame(dataUrl)
       if (generation !== generationRef.current) return
       setProgress(next)
+      const previousFeedback = lastFeedback.current
+      lastFeedback.current = next.feedback
       if (next.complete) {
         stopCapturing()
-        timerRef.current = window.setTimeout(() => completeRef.current(), 300)
+        react('celebrate', CELEBRATE_MS)
+        timerRef.current = window.setTimeout(() => completeRef.current(), CELEBRATE_MS)
+      } else if (next.feedback === 'different_sign' && previousFeedback !== 'different_sign'
+        && performance.now() - confusedAt.current > CONFUSED_GAP_MS) {
+        confusedAt.current = performance.now()
+        react('confused', CONFUSED_MS)
       } else if (next.feedback === 'model_unavailable') {
         stopCapturing()
         setError(t('sp.modelUnavailable'))
@@ -138,7 +162,15 @@ export function SignPad({ target: rawTarget, kind, onComplete, onCancel, onProgr
       <CameraView active signing onCapture={handleCapture} onCaptureError={captureUnavailable} captureSignal={captureSignal}
         hands={capturing ? progress.hands : undefined} handsFrame={[progress.frameWidth ?? 4, progress.frameHeight ?? 3]}
         handsOk={progress.feedback === 'hold' || progress.feedback === 'accepted'}
-        overlay={capturing && (
+        overlay={<>
+          {reaction && (
+            <div className={'signpad__mascot signpad__mascot--' + reaction}>
+              {reaction === 'celebrate'
+                ? <Mascot animation="celebrate" loop={false} size={200} />
+                : <Mascot still="bingung" size={140} />}
+            </div>
+          )}
+          {capturing && (
           <>
             <div className="camera__msg" aria-hidden="true">
               {progress.needsSecondHand ? t('sp.secondHand', { x: progress.expected ?? '' })
@@ -147,7 +179,8 @@ export function SignPad({ target: rawTarget, kind, onComplete, onCancel, onProgr
             <div className="camera__guide"><span>{t(lang === 'asl' ? 'sp.guideOne' : 'sp.guide')}</span></div>
             {progress.expected && <div className="camera__letter">{progress.expected}</div>}
           </>
-        )} />
+          )}
+        </>} />
 
       <div className="signpad__target">
         {units.map((u, i) => {

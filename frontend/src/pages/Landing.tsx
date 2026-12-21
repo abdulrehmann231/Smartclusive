@@ -9,7 +9,7 @@ export function Landing() {
   const lang = useSignLang()
   return (
     <div className="home-min">
-      <Mascot size={150} wave />
+      <Mascot animation="wave" size={200} />
       <h1 className="home-min__hook">{t('nav.hook')}</h1>
       <p className="home-min__tag">{t('nav.tag', { sign: t(`sign.${lang}`) })}</p>
       <p className="home-min__lead">{t('land.lead')}</p>
